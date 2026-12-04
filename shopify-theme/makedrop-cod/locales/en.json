@@ -1,0 +1,10 @@
+{
+  "general": {
+    "skip_to_content": "Skip to content",
+    "cart": "Cart",
+    "search": "Search",
+    "sold_out": "Sold out",
+    "pay_on_delivery": "Pay on delivery",
+    "free_shipping": "Free shipping"
+  }
+}

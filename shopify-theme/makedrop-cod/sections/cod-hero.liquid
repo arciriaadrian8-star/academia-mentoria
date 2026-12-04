@@ -1,0 +1,116 @@
+{%- liquid
+  assign featured = section.settings.product
+  assign badge_text = section.settings.badge | replace: '[pais]', settings.country
+-%}
+<section class="hero section">
+  <div class="page-width hero__grid">
+    <div>
+      {%- if badge_text != blank -%}
+        <span class="pill"><span class="pill__dot"></span>{{ badge_text }}</span>
+      {%- endif -%}
+      <h1>
+        {{ section.settings.heading }}
+        {%- if section.settings.heading_accent != blank -%}
+          <span class="accent">{{ section.settings.heading_accent }}</span>
+        {%- endif -%}
+      </h1>
+      {%- if section.settings.text != blank -%}
+        <p class="hero__text">{{ section.settings.text }}</p>
+      {%- endif -%}
+      <div class="hero__buttons">
+        {%- if section.settings.button_label != blank -%}
+          <a class="btn btn--accent" href="{{ section.settings.button_link | default: routes.all_products_collection_url }}">
+            {{ section.settings.button_label }} {% render 'icon', name: 'arrow' %}
+          </a>
+        {%- endif -%}
+        {%- if section.settings.button2_label != blank -%}
+          <a class="btn btn--outline" href="{{ section.settings.button2_link | default: '#como-funciona' }}">{{ section.settings.button2_label }}</a>
+        {%- endif -%}
+      </div>
+      {%- if section.blocks.size > 0 -%}
+        <ul class="checks">
+          {%- for block in section.blocks -%}
+            <li {{ block.shopify_attributes }}>{% render 'icon', name: 'check' %} {{ block.settings.text }}</li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    </div>
+
+    <div class="feature-card">
+      {%- if section.settings.tag != blank -%}
+        <span class="feature-card__tag">{{ section.settings.tag }}</span>
+      {%- endif -%}
+      <a class="feature-card__media" href="{{ featured.url | default: routes.all_products_collection_url }}" tabindex="-1">
+        {%- if featured.featured_media -%}
+          {{ featured.featured_media | image_url: width: 900 | image_tag: loading: 'eager', widths: '450, 700, 900', sizes: '(min-width: 990px) 40vw, 100vw', alt: featured.title }}
+        {%- elsif section.settings.image != blank -%}
+          {{ section.settings.image | image_url: width: 900 | image_tag: loading: 'eager' }}
+        {%- else -%}
+          {{ 'product-1' | placeholder_svg_tag }}
+        {%- endif -%}
+      </a>
+      <div class="feature-card__body">
+        <p class="feature-card__title h-upper">{{ featured.title | default: 'Tu producto estrella' }}</p>
+        <div class="feature-card__row">
+          <span class="feature-card__price">
+            {%- if featured -%}{{ featured.price | money_without_trailing_zeros }}{%- else -%}$99.900{%- endif -%}
+          </span>
+          {%- assign offer = featured.metafields.custom.oferta | default: section.settings.offer -%}
+          {%- if offer != blank -%}<span class="offer-chip">{{ offer }}</span>{%- endif -%}
+        </div>
+        <a class="btn btn--dark btn--block" href="{{ featured.url | default: routes.all_products_collection_url }}">{{ settings.cod_button_label }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Portada contra entrega",
+  "tag": "div",
+  "settings": [
+    {
+      "type": "text",
+      "id": "badge",
+      "label": "Etiqueta superior",
+      "default": "Pago contra entrega en todo [pais]",
+      "info": "[pais] se cambia solo por el país de tu tienda."
+    },
+    { "type": "text", "id": "heading", "label": "Titular", "default": "Pídelo hoy." },
+    { "type": "text", "id": "heading_accent", "label": "Titular en color de acento", "default": "Págalo cuando llegue." },
+    {
+      "type": "textarea",
+      "id": "text",
+      "label": "Texto",
+      "default": "Productos útiles para tu casa y tu día a día. Te lo llevamos gratis y lo pagas en efectivo cuando lo recibes."
+    },
+    { "type": "text", "id": "button_label", "label": "Botón principal", "default": "Ver productos" },
+    { "type": "url", "id": "button_link", "label": "Enlace del botón principal" },
+    { "type": "text", "id": "button2_label", "label": "Botón secundario", "default": "¿Cómo funciona?" },
+    { "type": "url", "id": "button2_link", "label": "Enlace del botón secundario", "info": "Vacío = baja a «Así de fácil»." },
+    { "type": "header", "content": "Producto destacado" },
+    { "type": "product", "id": "product", "label": "Producto" },
+    { "type": "image_picker", "id": "image", "label": "Imagen (si no eliges producto)" },
+    { "type": "text", "id": "tag", "label": "Etiqueta de la tarjeta", "default": "Destacado" },
+    { "type": "text", "id": "offer", "label": "Oferta (ej: Lleva 2 por $189.900)", "info": "También puedes usar el metacampo custom.oferta del producto." }
+  ],
+  "blocks": [
+    {
+      "type": "check",
+      "name": "Beneficio con chulito",
+      "settings": [{ "type": "text", "id": "text", "label": "Texto", "default": "Sin tarjeta" }]
+    }
+  ],
+  "max_blocks": 4,
+  "presets": [
+    {
+      "name": "Portada contra entrega",
+      "blocks": [
+        { "type": "check", "settings": { "text": "Sin tarjeta" } },
+        { "type": "check", "settings": { "text": "Sin pagar por adelantado" } },
+        { "type": "check", "settings": { "text": "Lo revisas antes de pagar" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

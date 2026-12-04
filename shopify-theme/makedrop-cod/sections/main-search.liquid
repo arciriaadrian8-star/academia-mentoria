@@ -1,0 +1,27 @@
+<div class="page-width">
+  <div class="collection-head">
+    <h1>Buscar</h1>
+    <form action="{{ routes.search_url }}" method="get" role="search" class="search-bar" style="max-width:560px">
+      <input type="search" name="q" value="{{ search.terms | escape }}" placeholder="¿Qué estás buscando hoy?" aria-label="Buscar">
+      <input type="hidden" name="type" value="product">
+      <button type="submit" aria-label="Buscar">{% render 'icon', name: 'search' %}</button>
+    </form>
+  </div>
+  {%- if search.performed -%}
+    <p class="toolbar">{{ search.results_count }} resultados para «{{ search.terms | escape }}»</p>
+    <div class="product-grid">
+      {%- for item in search.results -%}
+        {%- if item.object_type == 'product' -%}
+          {% render 'product-card', product: item %}
+        {%- endif -%}
+      {%- else -%}
+        <p class="empty-state">No encontramos productos. Prueba con otra palabra.</p>
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+</div>
+<div style="height: 56px"></div>
+
+{% schema %}
+{ "name": "Búsqueda" }
+{% endschema %}

@@ -1,0 +1,40 @@
+<div class="page-content" style="max-width: 900px">
+  <h1>Tu carrito</h1>
+  {%- if cart.item_count > 0 -%}
+    <form action="{{ routes.cart_url }}" method="post" novalidate>
+      <div class="cart-items">
+        {%- for item in cart.items -%}
+          <div class="cart-item">
+            <a href="{{ item.url }}">
+              {%- if item.image -%}{{ item.image | image_url: width: 180 | image_tag: loading: 'lazy', alt: item.title }}{%- endif -%}
+            </a>
+            <div>
+              <a href="{{ item.url }}" style="font-weight:700;text-decoration:none">{{ item.product.title }}</a>
+              {%- unless item.product.has_only_default_variant -%}<p class="section-head__sub" style="margin:2px 0">{{ item.variant.title }}</p>{%- endunless -%}
+              <div class="qty" style="margin-top:8px">
+                <input type="number" name="updates[]" value="{{ item.quantity }}" min="0" aria-label="Cantidad de {{ item.product.title }}">
+              </div>
+              <a href="{{ item.url_to_remove }}" class="section-head__sub" style="display:inline-block;margin-top:6px;font-size:14px">Quitar</a>
+            </div>
+            <strong>{{ item.final_line_price | money_without_trailing_zeros }}</strong>
+          </div>
+        {%- endfor -%}
+      </div>
+      <div class="cart-summary">
+        <p style="font-size:20px;margin:0">Total: <strong>{{ cart.total_price | money_without_trailing_zeros }}</strong></p>
+        {%- if settings.free_shipping -%}<p class="card__cod" style="margin:0">{% render 'icon', name: 'check' %} Envío gratis a todo {{ settings.country }}</p>{%- endif -%}
+        <button type="submit" name="update" class="btn btn--outline">Actualizar carrito</button>
+        <button type="submit" name="checkout" class="btn btn--dark">{{ settings.cod_button_label }}</button>
+      </div>
+    </form>
+  {%- else -%}
+    <div class="empty-state">
+      <p>Tu carrito está vacío.</p>
+      <a class="btn btn--dark" href="{{ routes.all_products_collection_url }}">Ver productos</a>
+    </div>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{ "name": "Carrito" }
+{% endschema %}

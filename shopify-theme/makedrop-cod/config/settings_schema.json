@@ -1,0 +1,257 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "MakeDrop COD",
+    "theme_version": "1.0.0",
+    "theme_author": "MakeDrop IA",
+    "theme_documentation_url": "https://adriangsociety.online",
+    "theme_support_url": "https://adriangsociety.online"
+  },
+  {
+    "name": "Mi tienda",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Lo único que necesitas cambiar: tu logo, el nombre que se ve, tu país y tu WhatsApp. El resto del tema ya viene listo para vender contra entrega."
+      },
+      {
+        "type": "image_picker",
+        "id": "logo",
+        "label": "Logo"
+      },
+      {
+        "type": "range",
+        "id": "logo_width",
+        "min": 60,
+        "max": 260,
+        "step": 5,
+        "unit": "px",
+        "label": "Ancho del logo",
+        "default": 140
+      },
+      {
+        "type": "text",
+        "id": "store_name",
+        "label": "Nombre de la tienda",
+        "info": "Si no subes logo, se muestra este nombre. Vacío = el nombre de tu tienda en Shopify."
+      },
+      {
+        "type": "image_picker",
+        "id": "favicon",
+        "label": "Ícono de la pestaña (favicon)",
+        "info": "Imagen cuadrada de 32 x 32 px."
+      },
+      {
+        "type": "select",
+        "id": "country",
+        "label": "País donde vendes",
+        "default": "Colombia",
+        "options": [
+          { "value": "Colombia", "label": "Colombia" },
+          { "value": "México", "label": "México" },
+          { "value": "Ecuador", "label": "Ecuador" },
+          { "value": "Perú", "label": "Perú" },
+          { "value": "Chile", "label": "Chile" },
+          { "value": "Guatemala", "label": "Guatemala" },
+          { "value": "Panamá", "label": "Panamá" },
+          { "value": "Costa Rica", "label": "Costa Rica" },
+          { "value": "República Dominicana", "label": "República Dominicana" },
+          { "value": "Paraguay", "label": "Paraguay" },
+          { "value": "Bolivia", "label": "Bolivia" },
+          { "value": "Honduras", "label": "Honduras" },
+          { "value": "El Salvador", "label": "El Salvador" },
+          { "value": "Argentina", "label": "Argentina" }
+        ]
+      },
+      {
+        "type": "text",
+        "id": "city",
+        "label": "Ciudad desde donde despachas",
+        "info": "Opcional. Ej: Bogotá"
+      },
+      {
+        "type": "text",
+        "id": "whatsapp",
+        "label": "WhatsApp (con código de país, solo números)",
+        "info": "Ej: 573001234567. Muestra el botón flotante de WhatsApp."
+      },
+      {
+        "type": "text",
+        "id": "whatsapp_message",
+        "label": "Mensaje inicial de WhatsApp",
+        "default": "Hola, quiero información sobre un producto"
+      }
+    ]
+  },
+  {
+    "name": "Colores",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Cambia estos colores por los de tu marca. Los demás detalles se ajustan solos."
+      },
+      {
+        "type": "color",
+        "id": "color_primary",
+        "label": "Color principal (portada, garantía y pie de página)",
+        "default": "#0F1E4A"
+      },
+      {
+        "type": "color",
+        "id": "color_primary_text",
+        "label": "Texto sobre el color principal",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "color",
+        "id": "color_accent",
+        "label": "Color de acento (titulares destacados y botones principales)",
+        "default": "#FFC83D"
+      },
+      {
+        "type": "color",
+        "id": "color_accent_text",
+        "label": "Texto sobre el color de acento",
+        "default": "#111111"
+      },
+      {
+        "type": "color",
+        "id": "color_button",
+        "label": "Botón «Pedir ahora»",
+        "default": "#111111"
+      },
+      {
+        "type": "color",
+        "id": "color_button_text",
+        "label": "Texto del botón «Pedir ahora»",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "color",
+        "id": "color_announcement",
+        "label": "Barra de anuncio",
+        "default": "#16A34A"
+      },
+      {
+        "type": "color",
+        "id": "color_announcement_text",
+        "label": "Texto de la barra de anuncio",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "color",
+        "id": "color_text",
+        "label": "Texto",
+        "default": "#111111"
+      },
+      {
+        "type": "color",
+        "id": "color_background",
+        "label": "Fondo",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "color",
+        "id": "color_soft",
+        "label": "Fondo suave (tarjetas e íconos)",
+        "default": "#F4F6FA"
+      },
+      {
+        "type": "color",
+        "id": "color_success",
+        "label": "Verde de confianza (chulitos y «pagas al recibir»)",
+        "default": "#16A34A"
+      },
+      {
+        "type": "color",
+        "id": "color_sale",
+        "label": "Rojo de oferta (etiquetas y descuentos)",
+        "default": "#E5383B"
+      }
+    ]
+  },
+  {
+    "name": "Tipografía y estilo",
+    "settings": [
+      {
+        "type": "select",
+        "id": "font_pair",
+        "label": "Letras",
+        "default": "archivo",
+        "options": [
+          { "value": "archivo", "label": "Archivo + Inter (fuerte y moderna)" },
+          { "value": "rubik", "label": "Rubik + Inter (redondeada)" },
+          { "value": "montserrat", "label": "Montserrat" },
+          { "value": "poppins", "label": "Poppins" }
+        ]
+      },
+      {
+        "type": "checkbox",
+        "id": "uppercase_headings",
+        "label": "Titulares en MAYÚSCULAS",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "radius",
+        "min": 0,
+        "max": 24,
+        "step": 2,
+        "unit": "px",
+        "label": "Redondeo de esquinas",
+        "default": 16
+      }
+    ]
+  },
+  {
+    "name": "Contra entrega",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "free_shipping",
+        "label": "Ofrezco envío gratis",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "cod",
+        "label": "Pago contra entrega",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "delivery_min",
+        "min": 1,
+        "max": 15,
+        "step": 1,
+        "unit": "d",
+        "label": "Entrega mínima (días)",
+        "default": 2
+      },
+      {
+        "type": "range",
+        "id": "delivery_max",
+        "min": 1,
+        "max": 30,
+        "step": 1,
+        "unit": "d",
+        "label": "Entrega máxima (días)",
+        "default": 7
+      },
+      {
+        "type": "text",
+        "id": "cod_button_label",
+        "label": "Texto del botón de compra",
+        "default": "Pedir ahora · Pago al recibir"
+      }
+    ]
+  },
+  {
+    "name": "Redes sociales",
+    "settings": [
+      { "type": "text", "id": "social_instagram", "label": "Instagram (enlace)" },
+      { "type": "text", "id": "social_facebook", "label": "Facebook (enlace)" },
+      { "type": "text", "id": "social_tiktok", "label": "TikTok (enlace)" }
+    ]
+  }
+]

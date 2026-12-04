@@ -1,0 +1,13 @@
+<div class="page-content">
+  <h1>Mi cuenta</h1>
+  <p>{{ customer.first_name }} {{ customer.last_name }} · {{ customer.email }}</p>
+  <a href="{{ routes.account_logout_url }}">Cerrar sesión</a>
+  <h2 style="margin-top: 32px;">Mis pedidos</h2>
+  {%- paginate customer.orders by 20 -%}
+    {%- for order in customer.orders -%}
+      <p><a href="{{ order.customer_url }}">{{ order.name }}</a> · {{ order.created_at | date: '%d/%m/%Y' }} · {{ order.total_price | money }} · {{ order.fulfillment_status_label }}</p>
+    {%- else -%}
+      <p>Aún no tienes pedidos.</p>
+    {%- endfor -%}
+  {%- endpaginate -%}
+</div>

@@ -1,0 +1,59 @@
+<section class="section" style="padding-top: 32px; padding-bottom: 32px;">
+  <div class="page-width">
+    <div class="trust-grid">
+      {%- for block in section.blocks -%}
+        <div class="trust-item" {{ block.shopify_attributes }}>
+          <span class="trust-item__icon">{% render 'icon', name: block.settings.icon %}</span>
+          <h3>{{ block.settings.title }}</h3>
+          <p>{{ block.settings.text | replace: '[pais]', settings.country }}</p>
+        </div>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Garantías (4 íconos)",
+  "tag": "div",
+  "blocks": [
+    {
+      "type": "item",
+      "name": "Garantía",
+      "settings": [
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Ícono",
+          "default": "truck",
+          "options": [
+            { "value": "truck", "label": "Camión (envío)" },
+            { "value": "cash", "label": "Billete (pago)" },
+            { "value": "chat", "label": "Chat (WhatsApp)" },
+            { "value": "shield", "label": "Escudo (garantía)" },
+            { "value": "clock", "label": "Reloj (rapidez)" },
+            { "value": "refresh", "label": "Flechas (cambios)" },
+            { "value": "box", "label": "Caja" },
+            { "value": "gift", "label": "Regalo" },
+            { "value": "star", "label": "Estrella" }
+          ]
+        },
+        { "type": "text", "id": "title", "label": "Título", "default": "Envío gratis" },
+        { "type": "text", "id": "text", "label": "Texto", "default": "A todo [pais], sin costos ocultos", "info": "[pais] se cambia solo por el país de tu tienda." }
+      ]
+    }
+  ],
+  "max_blocks": 4,
+  "presets": [
+    {
+      "name": "Garantías (4 íconos)",
+      "blocks": [
+        { "type": "item", "settings": { "icon": "truck", "title": "Envío gratis", "text": "A todo [pais], sin costos ocultos" } },
+        { "type": "item", "settings": { "icon": "cash", "title": "Pagas al recibir", "text": "En efectivo, cuando lo tengas en tus manos" } },
+        { "type": "item", "settings": { "icon": "chat", "title": "Te confirmamos", "text": "Por WhatsApp, antes de enviarlo" } },
+        { "type": "item", "settings": { "icon": "shield", "title": "Compra protegida", "text": "Si llega con defecto, lo resolvemos" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

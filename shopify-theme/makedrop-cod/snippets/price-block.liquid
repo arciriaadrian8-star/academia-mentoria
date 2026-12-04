@@ -1,0 +1,25 @@
+{%- comment -%}
+  Precio grande con descuento, como en las landings ganadoras.
+  Uso: {% render 'price-block', variant: variant %}
+{%- endcomment -%}
+{%- liquid
+  assign price = variant.price
+  assign compare = variant.compare_at_price | default: 0
+  assign pct = 0
+  if compare > price
+    assign pct = compare | minus: price | times: 100.0 | divided_by: compare | round
+  endif
+-%}
+<div class="mdp-price" data-price-block>
+  {%- if compare > price -%}
+    <p class="mdp-was">DE {{ compare | money_without_trailing_zeros }}</p>
+  {%- endif -%}
+  <span class="mdp-label">Precio:</span>
+  <div class="mdp-row">
+    <span class="mdp-now">{{ price | money_without_trailing_zeros }}</span>
+    {%- if compare > price -%}<span class="mdp-pct">↓ {{ pct }}%</span>{%- endif -%}
+  </div>
+  {%- if compare > price -%}
+    <p class="mdp-save">{{ compare | minus: price | money_without_trailing_zeros }} de descuento</p>
+  {%- endif -%}
+</div>

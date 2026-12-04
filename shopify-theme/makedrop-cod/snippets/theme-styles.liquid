@@ -1,0 +1,49 @@
+{%- comment -%}
+  Colores y tipografías que el alumno elige en «Personalizar → Configuración del tema».
+{%- endcomment -%}
+{%- liquid
+  case settings.font_pair
+    when 'montserrat'
+      assign font_heading = 'Montserrat'
+      assign font_body = 'Montserrat'
+      assign font_query = 'family=Montserrat:wght@400;500;600;700;800;900'
+    when 'poppins'
+      assign font_heading = 'Poppins'
+      assign font_body = 'Poppins'
+      assign font_query = 'family=Poppins:wght@400;500;600;700;800;900'
+    when 'rubik'
+      assign font_heading = 'Rubik'
+      assign font_body = 'Inter'
+      assign font_query = 'family=Rubik:wght@600;700;800;900&family=Inter:wght@400;500;600;700'
+    else
+      assign font_heading = 'Archivo'
+      assign font_body = 'Inter'
+      assign font_query = 'family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700;800'
+  endcase
+-%}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?{{ font_query }}&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --c-primary: {{ settings.color_primary }};
+    --c-primary-text: {{ settings.color_primary_text }};
+    --c-accent: {{ settings.color_accent }};
+    --c-accent-text: {{ settings.color_accent_text }};
+    --c-button: {{ settings.color_button }};
+    --c-button-text: {{ settings.color_button_text }};
+    --c-text: {{ settings.color_text }};
+    --c-muted: {{ settings.color_text | color_mix: settings.color_background, 60 }};
+    --c-bg: {{ settings.color_background }};
+    --c-soft: {{ settings.color_soft }};
+    --c-border: {{ settings.color_text | color_mix: settings.color_background, 12 }};
+    --c-success: {{ settings.color_success }};
+    --c-sale: {{ settings.color_sale }};
+    --c-announcement: {{ settings.color_announcement }};
+    --c-announcement-text: {{ settings.color_announcement_text }};
+    --font-heading: '{{ font_heading }}', system-ui, sans-serif;
+    --font-body: '{{ font_body }}', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --radius: {{ settings.radius }}px;
+    --page-width: 1200px;
+  }
+</style>

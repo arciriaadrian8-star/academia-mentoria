@@ -1,0 +1,138 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-product",
+      "blocks": {
+        "title": {
+          "type": "title",
+          "settings": {}
+        },
+        "price": {
+          "type": "price",
+          "settings": {}
+        },
+        "variants": {
+          "type": "variant_picker",
+          "settings": {}
+        },
+        "buy": {
+          "type": "buy_buttons",
+          "settings": {
+            "go_to_checkout": true,
+            "show_add_to_cart": false
+          }
+        },
+        "trust": {
+          "type": "trust",
+          "settings": {}
+        },
+        "shipping": {
+          "type": "shipping",
+          "settings": {
+            "show_guarantee": true,
+            "show_retracto": true
+          }
+        },
+        "whatsapp": {
+          "type": "whatsapp_note",
+          "settings": {}
+        },
+        "description": {
+          "type": "description",
+          "settings": {}
+        }
+      },
+      "block_order": [
+        "title",
+        "price",
+        "variants",
+        "buy",
+        "trust",
+        "shipping",
+        "whatsapp",
+        "description"
+      ],
+      "settings": {}
+    },
+    "steps": {
+      "type": "steps",
+      "blocks": {
+        "s1": {
+          "type": "step",
+          "settings": {
+            "title": "Llenas tus datos",
+            "text": "Nombre, WhatsApp y dirección. Nada más."
+          }
+        },
+        "s2": {
+          "type": "step",
+          "settings": {
+            "title": "Te escribimos",
+            "text": "Confirmamos tu pedido por WhatsApp antes de enviarlo."
+          }
+        },
+        "s3": {
+          "type": "step",
+          "settings": {
+            "title": "Pagas al recibir",
+            "text": "Lo revisas en la puerta y pagas en efectivo."
+          }
+        }
+      },
+      "block_order": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "settings": {}
+    },
+    "faq": {
+      "type": "faq",
+      "blocks": {
+        "q1": {
+          "type": "question",
+          "settings": {
+            "question": "¿Cómo pago?",
+            "answer": "<p>En efectivo, cuando recibes el pedido en tu casa.</p>"
+          }
+        },
+        "q2": {
+          "type": "question",
+          "settings": {
+            "question": "¿Cuánto tarda en llegar?",
+            "answer": "<p>Entre 2 y 7 días hábiles según tu ciudad. Te avisamos por WhatsApp.</p>"
+          }
+        },
+        "q3": {
+          "type": "question",
+          "settings": {
+            "question": "¿Qué pasa si llega dañado?",
+            "answer": "<p>Escríbenos por WhatsApp con una foto y te lo cambiamos.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "q1",
+        "q2",
+        "q3"
+      ],
+      "settings": {
+        "open_first": false
+      }
+    },
+    "related": {
+      "type": "featured-products",
+      "settings": {
+        "kicker": "También te puede gustar",
+        "heading": "Lo más pedido",
+        "limit": 4
+      }
+    }
+  },
+  "order": [
+    "main",
+    "steps",
+    "faq",
+    "related"
+  ]
+}

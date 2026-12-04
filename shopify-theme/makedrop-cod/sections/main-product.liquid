@@ -1,0 +1,231 @@
+{%- liquid
+  assign variant = product.selected_or_first_available_variant
+  assign store_label = settings.store_name | default: shop.name
+  assign form_id = 'product-form-' | append: section.id
+-%}
+<section class="page-width product" data-section="{{ section.id }}" data-product-url="{{ product.url }}">
+  {%- comment -%} Galería {%- endcomment -%}
+  <div class="product__media">
+    <div class="gallery__main" data-gallery>
+      {%- for media in product.media -%}
+        <div class="gallery__slide" id="Slide-{{ section.id }}-{{ media.id }}" data-media-id="{{ media.id }}">
+          {%- if media.media_type == 'image' -%}
+            {%- if forloop.first -%}{%- assign img_loading = 'eager' -%}{%- else -%}{%- assign img_loading = 'lazy' -%}{%- endif -%}
+            {{ media | image_url: width: 1100 | image_tag: loading: img_loading, widths: '400, 600, 800, 1100', sizes: '(min-width: 990px) 50vw, 100vw', alt: media.alt }}
+          {%- else -%}
+            {{ media | media_tag: image_size: '1100x' }}
+          {%- endif -%}
+        </div>
+      {%- else -%}
+        <div class="gallery__slide">{{ 'product-1' | placeholder_svg_tag }}</div>
+      {%- endfor -%}
+    </div>
+    {%- if product.media.size > 1 -%}
+      <div class="gallery__thumbs">
+        {%- for media in product.media limit: 12 -%}
+          <button type="button" data-thumb="Slide-{{ section.id }}-{{ media.id }}" {% if forloop.first %}aria-current="true"{% endif %} aria-label="Ver imagen {{ forloop.index }}">
+            {{ media.preview_image | image_url: width: 160 | image_tag: loading: 'lazy', alt: '' }}
+          </button>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+  </div>
+
+  {%- comment -%} Información {%- endcomment -%}
+  <div class="product__info">
+    {%- for block in section.blocks -%}
+      {%- case block.type -%}
+        {%- when '@app' -%}
+          {% render block %}
+
+        {%- when 'title' -%}
+          <div {{ block.shopify_attributes }}>
+            <h1 class="product__title">{{ product.title }}</h1>
+            {%- if product.metafields.custom.subtitulo != blank -%}
+              <p class="product__subtitle">{{ product.metafields.custom.subtitulo }}</p>
+            {%- endif -%}
+          </div>
+
+        {%- when 'price' -%}
+          <div {{ block.shopify_attributes }} data-price-wrapper>
+            {% render 'price-block', variant: variant %}
+          </div>
+
+        {%- when 'variant_picker' -%}
+          {%- unless product.has_only_default_variant -%}
+            <div {{ block.shopify_attributes }} data-variant-picker>
+              {%- for option in product.options_with_values -%}
+                <fieldset class="variant-group">
+                  <legend>{{ option.name }}: <span data-option-value="{{ forloop.index0 }}">{{ option.selected_value }}</span></legend>
+                  <div class="variant-options">
+                    {%- for value in option.values -%}
+                      {%- assign input_id = section.id | append: '-' | append: option.position | append: '-' | append: forloop.index0 -%}
+                      <input type="radio" id="{{ input_id }}" name="option-{{ option.position }}" value="{{ value | escape }}" form="{{ form_id }}" data-option-index="{{ option.position | minus: 1 }}" {% if option.selected_value == value %}checked{% endif %}>
+                      <label for="{{ input_id }}">{{ value }}</label>
+                    {%- endfor -%}
+                  </div>
+                </fieldset>
+              {%- endfor -%}
+              <script type="application/json" data-variants>{{ product.variants | json }}</script>
+            </div>
+          {%- endunless -%}
+
+        {%- when 'quantity' -%}
+          <div {{ block.shopify_attributes }}>
+            <div class="qty">
+              <button type="button" data-qty="-1" aria-label="Menos">−</button>
+              <input type="number" name="quantity" value="1" min="1" form="{{ form_id }}" aria-label="Cantidad">
+              <button type="button" data-qty="1" aria-label="Más">+</button>
+            </div>
+          </div>
+
+        {%- when 'buy_buttons' -%}
+          <div {{ block.shopify_attributes }}>
+            {%- form 'product', product, id: form_id, class: 'buy-buttons', data-product-form: '' -%}
+              <input type="hidden" name="id" value="{{ variant.id }}" data-variant-id>
+              {%- if block.settings.go_to_checkout -%}<input type="hidden" name="return_to" value="/checkout">{%- endif -%}
+              <button type="submit" class="btn btn--dark btn--block" data-buy-button {% unless variant.available %}disabled{% endunless %}>
+                <span data-buy-label>{% if variant.available %}{{ settings.cod_button_label }}{% else %}Agotado{% endif %}</span>
+              </button>
+              {%- if block.settings.show_add_to_cart -%}
+                <button type="submit" class="btn btn--outline btn--block" name="add" data-add-only {% unless variant.available %}disabled{% endunless %}>Agregar al carrito</button>
+              {%- endif -%}
+            {%- endform -%}
+          </div>
+
+        {%- when 'trust' -%}
+          <div class="mdp-card" {{ block.shopify_attributes }}>
+            <div class="mdp-head">
+              {% render 'icon', name: 'shield' %}
+              <div>
+                <p class="mdp-title">Compra segura en {{ store_label }}</p>
+                <p class="mdp-sub">{% if settings.cod %}No pagas nada hasta tenerlo en tus manos{% else %}Tu compra está protegida{% endif %}</p>
+              </div>
+            </div>
+            <div class="mdp-bar"></div>
+            <div class="mdp-cols">
+              <div class="mdp-col">{% render 'icon', name: 'cash' %}<span>{% if settings.cod %}Pagas al recibir{% else %}Pago seguro{% endif %}</span></div>
+              <div class="mdp-col">{% render 'icon', name: 'chat' %}<span>Te confirmamos por WhatsApp</span></div>
+              <div class="mdp-col">{% render 'icon', name: 'clock' %}<span>{% if settings.city != blank %}Despacho rápido desde {{ settings.city }}{% else %}Despacho rápido a todo {{ settings.country }}{% endif %}</span></div>
+            </div>
+          </div>
+
+        {%- when 'shipping' -%}
+          <div class="mdp-info" {{ block.shopify_attributes }}>
+            <div class="mdp-line mdp-line--ship">
+              {% render 'icon', name: 'truck' %}
+              <p style="margin:0">
+                {%- if settings.free_shipping -%}<span class="mdp-green">Envío Gratis</span> ⚡ <span class="mdp-express">EXPRESS</span>{%- else -%}<span class="mdp-green">Envío a todo {{ settings.country }}</span>{%- endif -%}
+                {%- if settings.cod -%}<br>Pago Contraentrega{%- endif -%}
+                <br>Se entrega entre el: {% render 'delivery-dates' %}
+              </p>
+            </div>
+            {%- if block.settings.show_guarantee -%}
+              <div class="mdp-line">{% render 'icon', name: 'shield' %}<p style="margin:0">Compra Garantizada. <span class="mdp-muted">Si llega con defecto, lo resolvemos</span></p></div>
+            {%- endif -%}
+            {%- if settings.country == 'Colombia' and block.settings.show_retracto -%}
+              <div class="mdp-line">{% render 'icon', name: 'refresh' %}<p style="margin:0">Derecho de retracto. <span class="mdp-muted">Tienes 5 días hábiles para devolverlo (Ley 1480).</span></p></div>
+            {%- endif -%}
+          </div>
+
+        {%- when 'whatsapp_note' -%}
+          <div class="mdp-wa" {{ block.shopify_attributes }}>
+            {% render 'icon', name: 'chat' %}
+            <p style="margin:0"><strong>Te escribimos por WhatsApp</strong> para confirmar tu pedido antes de enviarlo.{% if settings.cod %} Lo revisas al recibir y ahí pagas.{% endif %}</p>
+          </div>
+
+        {%- when 'description' -%}
+          {%- if product.description != blank -%}
+            <div class="product__description rte" {{ block.shopify_attributes }}>{{ product.description }}</div>
+          {%- endif -%}
+
+        {%- when 'text' -%}
+          <div class="rte" {{ block.shopify_attributes }}>{{ block.settings.text }}</div>
+
+        {%- when 'collapsible' -%}
+          <div class="faq" {{ block.shopify_attributes }}>
+            <details>
+              <summary>{{ block.settings.heading }}</summary>
+              <div class="faq__answer">{{ block.settings.content }}</div>
+            </details>
+          </div>
+      {%- endcase -%}
+    {%- endfor -%}
+  </div>
+</section>
+
+{%- comment -%} Barra fija de compra en celular {%- endcomment -%}
+<div class="sticky-buy" data-sticky-buy>
+  <span class="sticky-buy__price" data-sticky-price>{{ variant.price | money_without_trailing_zeros }}</span>
+  <button type="button" class="btn btn--dark" data-sticky-button {% unless variant.available %}disabled{% endunless %}>{{ settings.cod_button_label }}</button>
+</div>
+
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org/",
+    "@type": "Product",
+    "name": {{ product.title | json }},
+    "image": {{ product.featured_image | image_url: width: 1200 | prepend: 'https:' | json }},
+    "description": {{ product.description | strip_html | truncate: 300 | json }},
+    "offers": {
+      "@type": "Offer",
+      "priceCurrency": {{ cart.currency.iso_code | json }},
+      "price": {{ variant.price | divided_by: 100.0 | json }},
+      "availability": "https://schema.org/{% if variant.available %}InStock{% else %}OutOfStock{% endif %}",
+      "url": {{ request.origin | append: product.url | json }}
+    }
+  }
+</script>
+
+{% schema %}
+{
+  "name": "Producto",
+  "tag": "div",
+  "class": "main-product-section",
+  "blocks": [
+    { "type": "@app" },
+    { "type": "title", "name": "Título", "limit": 1 },
+    { "type": "price", "name": "Precio con descuento", "limit": 1 },
+    { "type": "variant_picker", "name": "Variantes (talla, color…)", "limit": 1 },
+    { "type": "quantity", "name": "Cantidad", "limit": 1 },
+    {
+      "type": "buy_buttons",
+      "name": "Botón de compra",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Si usas Releasit u otro formulario contra entrega, agrega su bloque de aplicación y puedes ocultar este botón."
+        },
+        { "type": "checkbox", "id": "go_to_checkout", "label": "Ir directo a pagar al pulsar el botón", "default": true },
+        { "type": "checkbox", "id": "show_add_to_cart", "label": "Mostrar también «Agregar al carrito»", "default": false }
+      ]
+    },
+    { "type": "trust", "name": "Compra segura", "limit": 1 },
+    {
+      "type": "shipping",
+      "name": "Envío y garantía",
+      "limit": 1,
+      "settings": [
+        { "type": "checkbox", "id": "show_guarantee", "label": "Mostrar «Compra garantizada»", "default": true },
+        { "type": "checkbox", "id": "show_retracto", "label": "Mostrar derecho de retracto (solo Colombia)", "default": true }
+      ]
+    },
+    { "type": "whatsapp_note", "name": "Aviso de WhatsApp", "limit": 1 },
+    { "type": "description", "name": "Descripción", "limit": 1 },
+    {
+      "type": "text",
+      "name": "Texto",
+      "settings": [{ "type": "richtext", "id": "text", "label": "Texto", "default": "<p>Escribe aquí un mensaje corto.</p>" }]
+    },
+    {
+      "type": "collapsible",
+      "name": "Pregunta desplegable",
+      "settings": [
+        { "type": "text", "id": "heading", "label": "Título", "default": "¿Cómo se usa?" },
+        { "type": "richtext", "id": "content", "label": "Contenido", "default": "<p>Explica aquí cómo se usa tu producto.</p>" }
+      ]
+    }
+  ]
+}
+{% endschema %}

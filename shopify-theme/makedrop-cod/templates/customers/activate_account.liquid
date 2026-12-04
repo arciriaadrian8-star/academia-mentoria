@@ -1,0 +1,9 @@
+<div class="page-content">
+  <h1>Activa tu cuenta</h1>
+  {%- form 'activate_customer_password', class: 'form-grid' -%}
+    {{ form.errors | default_errors }}
+    <input class="input" type="password" name="customer[password]" placeholder="Contraseña" aria-label="Contraseña">
+    <input class="input" type="password" name="customer[password_confirmation]" placeholder="Repite la contraseña" aria-label="Repite la contraseña">
+    <button class="btn btn--dark" type="submit">Activar</button>
+  {%- endform -%}
+</div>

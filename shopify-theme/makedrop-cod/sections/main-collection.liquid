@@ -1,0 +1,51 @@
+{%- paginate collection.products by section.settings.per_page -%}
+  <div class="page-width">
+    <div class="collection-head">
+      <p class="kicker">{{ settings.country }} · Pagas al recibir</p>
+      <h1>{{ collection.title }}</h1>
+      {%- if collection.description != blank -%}<div class="rte section-head__sub">{{ collection.description }}</div>{%- endif -%}
+    </div>
+    <div class="toolbar">
+      <span>{{ collection.products_count }} productos</span>
+      <label>
+        <span class="visually-hidden">Ordenar por</span>
+        <select onchange="var u=new URL(location.href);u.searchParams.set('sort_by',this.value);location.href=u;">
+          {%- for option in collection.sort_options -%}
+            <option value="{{ option.value }}" {% if option.value == collection.sort_by %}selected{% endif %}>{{ option.name }}</option>
+          {%- endfor -%}
+        </select>
+      </label>
+    </div>
+    <div class="product-grid" style="--cols: {{ section.settings.columns }}">
+      {%- for product in collection.products -%}
+        {% render 'product-card', product: product %}
+      {%- else -%}
+        <p class="empty-state">Aún no hay productos en esta colección.</p>
+      {%- endfor -%}
+    </div>
+    {%- if paginate.pages > 1 -%}
+      <nav class="pagination" aria-label="Paginación">
+        {%- for part in paginate.parts -%}
+          {%- if part.is_link -%}
+            <a href="{{ part.url }}">{{ part.title }}</a>
+          {%- elsif part.title == paginate.current_page -%}
+            <span class="current">{{ part.title }}</span>
+          {%- else -%}
+            <span>{{ part.title }}</span>
+          {%- endif -%}
+        {%- endfor -%}
+      </nav>
+    {%- endif -%}
+  </div>
+{%- endpaginate -%}
+<div style="height: 56px"></div>
+
+{% schema %}
+{
+  "name": "Colección",
+  "settings": [
+    { "type": "range", "id": "per_page", "min": 8, "max": 48, "step": 4, "label": "Productos por página", "default": 24 },
+    { "type": "range", "id": "columns", "min": 2, "max": 4, "step": 1, "label": "Columnas en computador", "default": 4 }
+  ]
+}
+{% endschema %}

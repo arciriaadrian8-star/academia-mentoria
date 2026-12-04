@@ -1,0 +1,9 @@
+<div class="page-content">
+  <h1>Pedido {{ order.name }}</h1>
+  <p>{{ order.created_at | date: '%d/%m/%Y' }} · {{ order.financial_status_label }} · {{ order.fulfillment_status_label }}</p>
+  {%- for line_item in order.line_items -%}
+    <p>{{ line_item.title }} × {{ line_item.quantity }} · {{ line_item.final_line_price | money }}</p>
+  {%- endfor -%}
+  <p><strong>Total: {{ order.total_price | money }}</strong></p>
+  <a href="{{ routes.account_url }}">Volver a mi cuenta</a>
+</div>

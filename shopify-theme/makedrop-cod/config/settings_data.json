@@ -1,0 +1,10 @@
+{
+  "current": "Default",
+  "presets": {
+    "Default": {
+      "country": "Colombia",
+      "free_shipping": true,
+      "cod": true
+    }
+  }
+}

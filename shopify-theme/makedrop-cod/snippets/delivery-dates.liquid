@@ -1,0 +1,14 @@
+{%- comment -%} Imprime «27 nov. al 2 dic.» según los días de entrega de la configuración del tema. {%- endcomment -%}
+{%- liquid
+  assign now_ts = 'now' | date: '%s' | plus: 0
+  assign d1 = settings.delivery_min | times: 86400 | plus: now_ts
+  assign max_days = settings.delivery_max
+  if max_days < settings.delivery_min
+    assign max_days = settings.delivery_min
+  endif
+  assign d2 = max_days | times: 86400 | plus: now_ts
+  assign months = 'ene.,feb.,mar.,abr.,may.,jun.,jul.,ago.,sept.,oct.,nov.,dic.' | split: ','
+  assign m1 = d1 | date: '%m' | minus: 1
+  assign m2 = d2 | date: '%m' | minus: 1
+-%}
+{{- d1 | date: '%-d' }} {{ months[m1] }} al {{ d2 | date: '%-d' }} {{ months[m2] -}}

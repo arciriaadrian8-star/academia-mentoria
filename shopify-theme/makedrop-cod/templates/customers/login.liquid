@@ -1,0 +1,16 @@
+<div class="page-content">
+  <h1>Iniciar sesión</h1>
+  {%- form 'customer_login', class: 'form-grid' -%}
+    {{ form.errors | default_errors }}
+    <input class="input" type="email" name="customer[email]" placeholder="Correo" autocomplete="email" aria-label="Correo">
+    <input class="input" type="password" name="customer[password]" placeholder="Contraseña" autocomplete="current-password" aria-label="Contraseña">
+    <button class="btn btn--dark" type="submit">Entrar</button>
+    <a href="{{ routes.account_register_url }}">Crear cuenta</a>
+  {%- endform -%}
+  {%- form 'recover_customer_password', class: 'form-grid', style: 'margin-top: 32px;' -%}
+    {{ form.errors | default_errors }}
+    {%- if form.posted_successfully? -%}<p>Te enviamos un correo para cambiar tu contraseña.</p>{%- endif -%}
+    <input class="input" type="email" name="email" placeholder="¿Olvidaste tu contraseña? Escribe tu correo" aria-label="Correo">
+    <button class="btn btn--outline" type="submit">Recuperar contraseña</button>
+  {%- endform -%}
+</div>

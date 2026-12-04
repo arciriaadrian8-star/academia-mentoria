@@ -1,0 +1,54 @@
+<section class="section">
+  <div class="page-width">
+    <div class="section-head">
+      <div>
+        {%- if section.settings.kicker != blank -%}<p class="kicker">{{ section.settings.kicker }}</p>{%- endif -%}
+        <h2>{{ section.settings.heading }}</h2>
+        {%- if section.settings.text != blank -%}<p class="section-head__sub">{{ section.settings.text }}</p>{%- endif -%}
+      </div>
+    </div>
+    <div class="faq">
+      {%- for block in section.blocks -%}
+        <details {% if forloop.first and section.settings.open_first %}open{% endif %} {{ block.shopify_attributes }}>
+          <summary>{{ block.settings.question }}</summary>
+          <div class="faq__answer">{{ block.settings.answer | replace: '[pais]', settings.country }}</div>
+        </details>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Preguntas frecuentes",
+  "tag": "div",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Texto pequeño", "default": "Resolvemos tus dudas" },
+    { "type": "text", "id": "heading", "label": "Titular", "default": "Preguntas frecuentes" },
+    { "type": "text", "id": "text", "label": "Texto", "default": "Lo que más nos preguntan antes de pedir." },
+    { "type": "checkbox", "id": "open_first", "label": "Primera pregunta abierta", "default": true }
+  ],
+  "blocks": [
+    {
+      "type": "question",
+      "name": "Pregunta",
+      "settings": [
+        { "type": "text", "id": "question", "label": "Pregunta", "default": "¿Cómo pago?" },
+        { "type": "richtext", "id": "answer", "label": "Respuesta", "default": "<p>En efectivo, cuando recibes el pedido en tu casa.</p>" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Preguntas frecuentes",
+      "blocks": [
+        { "type": "question", "settings": { "question": "¿Cómo pago?", "answer": "<p>En efectivo, cuando recibes el pedido en tu casa. No necesitas tarjeta ni pagar nada por adelantado.</p>" } },
+        { "type": "question", "settings": { "question": "¿Cuánto cuesta el envío?", "answer": "<p>El envío es gratis a todo [pais].</p>" } },
+        { "type": "question", "settings": { "question": "¿Llega a mi ciudad?", "answer": "<p>Hacemos envíos a todo [pais]. Si tu ciudad tiene alguna restricción, te avisamos por WhatsApp antes de enviar.</p>" } },
+        { "type": "question", "settings": { "question": "¿Cómo sé que mi pedido es real?", "answer": "<p>Te escribimos por WhatsApp para confirmar tu pedido y te enviamos la guía de envío.</p>" } },
+        { "type": "question", "settings": { "question": "¿Qué pasa si llega dañado?", "answer": "<p>Escríbenos por WhatsApp con una foto y te lo cambiamos.</p>" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

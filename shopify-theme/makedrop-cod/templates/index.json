@@ -1,0 +1,256 @@
+{
+  "sections": {
+    "hero": {
+      "type": "cod-hero",
+      "blocks": {
+        "c1": {
+          "type": "check",
+          "settings": {
+            "text": "Sin tarjeta"
+          }
+        },
+        "c2": {
+          "type": "check",
+          "settings": {
+            "text": "Sin pagar por adelantado"
+          }
+        },
+        "c3": {
+          "type": "check",
+          "settings": {
+            "text": "Lo revisas antes de pagar"
+          }
+        }
+      },
+      "block_order": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "settings": {}
+    },
+    "trust": {
+      "type": "trust-grid",
+      "blocks": {
+        "t1": {
+          "type": "item",
+          "settings": {
+            "icon": "truck",
+            "title": "Envío gratis",
+            "text": "A todo [pais], sin costos ocultos"
+          }
+        },
+        "t2": {
+          "type": "item",
+          "settings": {
+            "icon": "cash",
+            "title": "Pagas al recibir",
+            "text": "En efectivo, cuando lo tengas en tus manos"
+          }
+        },
+        "t3": {
+          "type": "item",
+          "settings": {
+            "icon": "chat",
+            "title": "Te confirmamos",
+            "text": "Por WhatsApp, antes de enviarlo"
+          }
+        },
+        "t4": {
+          "type": "item",
+          "settings": {
+            "icon": "shield",
+            "title": "Compra protegida",
+            "text": "Si llega con defecto, lo resolvemos"
+          }
+        }
+      },
+      "block_order": [
+        "t1",
+        "t2",
+        "t3",
+        "t4"
+      ],
+      "settings": {}
+    },
+    "cats": {
+      "type": "collection-grid",
+      "blocks": {
+        "k1": {
+          "type": "collection",
+          "settings": {
+            "title": "Cocina",
+            "text": "Orden y limpieza en un momento"
+          }
+        },
+        "k2": {
+          "type": "collection",
+          "settings": {
+            "title": "Hogar",
+            "text": "Arregla la casa tú mismo"
+          }
+        },
+        "k3": {
+          "type": "collection",
+          "settings": {
+            "title": "Belleza",
+            "text": "Cuídate desde casa"
+          }
+        },
+        "k4": {
+          "type": "collection",
+          "settings": {
+            "title": "Moda",
+            "text": "Cómoda todo el día"
+          }
+        }
+      },
+      "block_order": [
+        "k1",
+        "k2",
+        "k3",
+        "k4"
+      ],
+      "settings": {}
+    },
+    "products": {
+      "type": "featured-products",
+      "settings": {}
+    },
+    "steps": {
+      "type": "steps",
+      "blocks": {
+        "s1": {
+          "type": "step",
+          "settings": {
+            "title": "Llenas tus datos",
+            "text": "Nombre, WhatsApp y dirección. Nada más."
+          }
+        },
+        "s2": {
+          "type": "step",
+          "settings": {
+            "title": "Te escribimos",
+            "text": "Confirmamos tu pedido por WhatsApp antes de enviarlo."
+          }
+        },
+        "s3": {
+          "type": "step",
+          "settings": {
+            "title": "Pagas al recibir",
+            "text": "Lo revisas en la puerta y pagas en efectivo."
+          }
+        }
+      },
+      "block_order": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "settings": {}
+    },
+    "guarantee": {
+      "type": "guarantee",
+      "blocks": {
+        "g1": {
+          "type": "item",
+          "settings": {
+            "title": "Pagas al recibir:",
+            "text": "sin tarjeta y sin pagos por adelantado"
+          }
+        },
+        "g2": {
+          "type": "item",
+          "settings": {
+            "title": "Garantía por defecto de fábrica:",
+            "text": "si llega dañado, te lo cambiamos"
+          }
+        },
+        "g3": {
+          "type": "item",
+          "settings": {
+            "title": "Producto equivocado:",
+            "text": "si no es lo que pediste, lo corregimos sin costo"
+          }
+        },
+        "g4": {
+          "type": "item",
+          "settings": {
+            "title": "Derecho de retracto:",
+            "text": "5 días hábiles después de recibirlo (Ley 1480)",
+            "only_colombia": true
+          }
+        }
+      },
+      "block_order": [
+        "g1",
+        "g2",
+        "g3",
+        "g4"
+      ],
+      "settings": {}
+    },
+    "faq": {
+      "type": "faq",
+      "blocks": {
+        "q1": {
+          "type": "question",
+          "settings": {
+            "question": "¿Cómo pago?",
+            "answer": "<p>En efectivo, cuando recibes el pedido en tu casa. No necesitas tarjeta ni pagar nada por adelantado.</p>"
+          }
+        },
+        "q2": {
+          "type": "question",
+          "settings": {
+            "question": "¿Cuánto cuesta el envío?",
+            "answer": "<p>El envío es gratis a todo [pais].</p>"
+          }
+        },
+        "q3": {
+          "type": "question",
+          "settings": {
+            "question": "¿Llega a mi ciudad?",
+            "answer": "<p>Hacemos envíos a todo [pais]. Si tu ciudad tiene alguna restricción, te avisamos por WhatsApp antes de enviar.</p>"
+          }
+        },
+        "q4": {
+          "type": "question",
+          "settings": {
+            "question": "¿Cómo sé que mi pedido es real?",
+            "answer": "<p>Te escribimos por WhatsApp para confirmar tu pedido y te enviamos la guía de envío.</p>"
+          }
+        },
+        "q5": {
+          "type": "question",
+          "settings": {
+            "question": "¿Qué pasa si llega dañado?",
+            "answer": "<p>Escríbenos por WhatsApp con una foto y te lo cambiamos.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "q1",
+        "q2",
+        "q3",
+        "q4",
+        "q5"
+      ],
+      "settings": {}
+    },
+    "cta": {
+      "type": "cta-banner",
+      "settings": {}
+    }
+  },
+  "order": [
+    "hero",
+    "trust",
+    "cats",
+    "products",
+    "steps",
+    "guarantee",
+    "faq",
+    "cta"
+  ]
+}

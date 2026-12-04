@@ -1,0 +1,12 @@
+<article class="page-content">
+  <h1>{{ article.title }}</h1>
+  <p class="section-head__sub">{{ article.published_at | date: '%d/%m/%Y' }}</p>
+  {%- if article.image -%}
+    {{ article.image | image_url: width: 1200 | image_tag: loading: 'eager', alt: article.title, style: 'border-radius: var(--radius); margin: 16px 0;' }}
+  {%- endif -%}
+  <div class="rte">{{ article.content }}</div>
+</article>
+
+{% schema %}
+{ "name": "Artículo" }
+{% endschema %}

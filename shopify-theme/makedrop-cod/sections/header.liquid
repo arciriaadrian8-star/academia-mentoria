@@ -1,0 +1,86 @@
+{%- assign store_label = settings.store_name | default: shop.name -%}
+<header class="header">
+  <div class="page-width">
+    <div class="header__row">
+      <details class="drawer header__menu-toggle">
+        <summary class="icon-btn" aria-label="Abrir menú">{% render 'icon', name: 'menu' %}</summary>
+        <div class="drawer__panel">
+          <strong class="header__logo-text">{{ store_label }}</strong>
+          <ul>
+            {%- for link in section.settings.menu.links -%}
+              <li><a href="{{ link.url }}">{{ link.title }}</a></li>
+            {%- endfor -%}
+            {%- if section.settings.menu == blank -%}
+              <li><a href="{{ routes.root_url }}">Inicio</a></li>
+              <li><a href="{{ routes.all_products_collection_url }}">Todos los productos</a></li>
+            {%- endif -%}
+          </ul>
+        </div>
+      </details>
+
+      <a href="{{ routes.root_url }}" class="header__logo">
+        {%- if settings.logo != blank -%}
+          {{ settings.logo | image_url: width: 520 | image_tag: alt: store_label, loading: 'eager' }}
+        {%- else -%}
+          <span class="header__logo-text">{{ store_label }}</span>
+        {%- endif -%}
+      </a>
+
+      <nav class="header__nav" aria-label="Menú principal">
+        {%- for link in section.settings.menu.links -%}
+          <a href="{{ link.url }}">{{ link.title }}</a>
+        {%- endfor -%}
+      </nav>
+
+      <div class="header__icons">
+        <form action="{{ routes.search_url }}" method="get" role="search" class="search-bar header__search--desktop">
+          <input type="search" name="q" placeholder="{{ section.settings.search_placeholder }}" aria-label="Buscar">
+          <button type="submit" aria-label="Buscar">{% render 'icon', name: 'search' %}</button>
+        </form>
+        <a href="{{ routes.cart_url }}" class="icon-btn" aria-label="Carrito">
+          {% render 'icon', name: 'cart' %}
+          {%- if cart.item_count > 0 -%}<span class="cart-count">{{ cart.item_count }}</span>{%- endif -%}
+        </a>
+      </div>
+    </div>
+    {%- if section.settings.show_search -%}
+      <form action="{{ routes.search_url }}" method="get" role="search" class="header__search">
+        <div class="search-bar">
+          <input type="search" name="q" placeholder="{{ section.settings.search_placeholder }}" aria-label="Buscar">
+          <button type="submit" aria-label="Buscar">{% render 'icon', name: 'search' %}</button>
+        </div>
+      </form>
+    {%- endif -%}
+  </div>
+</header>
+
+<style>
+  .header__logo img { width: {{ settings.logo_width }}px; max-width: 60vw; height: auto; }
+</style>
+
+{% schema %}
+{
+  "name": "Encabezado",
+  "class": "header-section",
+  "settings": [
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Menú",
+      "default": "main-menu"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_search",
+      "label": "Mostrar buscador en celular",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "search_placeholder",
+      "label": "Texto del buscador",
+      "default": "¿Qué estás buscando hoy?"
+    }
+  ]
+}
+{% endschema %}

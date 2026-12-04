@@ -1,0 +1,51 @@
+<section class="guarantee section">
+  <div class="page-width">
+    {%- if section.settings.kicker != blank -%}<p class="kicker">{{ section.settings.kicker }}</p>{%- endif -%}
+    <h2>{{ section.settings.heading }}</h2>
+    {%- if section.settings.text != blank -%}<p>{{ section.settings.text }}</p>{%- endif -%}
+    <ul class="guarantee__list">
+      {%- for block in section.blocks -%}
+        {%- if block.settings.only_colombia and settings.country != 'Colombia' -%}{%- continue -%}{%- endif -%}
+        <li class="guarantee__item" {{ block.shopify_attributes }}>
+          {% render 'icon', name: 'shield' %}
+          <span><strong>{{ block.settings.title }}</strong> {{ block.settings.text }}</span>
+        </li>
+      {%- endfor -%}
+    </ul>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Compra tranquilo",
+  "tag": "div",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Texto pequeño", "default": "Compra tranquilo" },
+    { "type": "text", "id": "heading", "label": "Titular", "default": "Si algo sale mal, lo resolvemos" },
+    { "type": "text", "id": "text", "label": "Texto", "default": "No pagas nada hasta tener el pedido en tus manos." }
+  ],
+  "blocks": [
+    {
+      "type": "item",
+      "name": "Garantía",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Título en negrita", "default": "Pagas al recibir:" },
+        { "type": "text", "id": "text", "label": "Texto", "default": "sin tarjeta y sin pagos por adelantado" },
+        { "type": "checkbox", "id": "only_colombia", "label": "Mostrar solo si el país es Colombia", "default": false }
+      ]
+    }
+  ],
+  "max_blocks": 6,
+  "presets": [
+    {
+      "name": "Compra tranquilo",
+      "blocks": [
+        { "type": "item", "settings": { "title": "Pagas al recibir:", "text": "sin tarjeta y sin pagos por adelantado" } },
+        { "type": "item", "settings": { "title": "Garantía por defecto de fábrica:", "text": "si llega dañado, te lo cambiamos" } },
+        { "type": "item", "settings": { "title": "Producto equivocado:", "text": "si no es lo que pediste, lo corregimos sin costo" } },
+        { "type": "item", "settings": { "title": "Derecho de retracto:", "text": "5 días hábiles después de recibirlo (Ley 1480)", "only_colombia": true } }
+      ]
+    }
+  ]
+}
+{% endschema %}

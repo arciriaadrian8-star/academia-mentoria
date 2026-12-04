@@ -1,0 +1,16 @@
+<div class="page-content">
+  <h1>Mis direcciones</h1>
+  {%- paginate customer.addresses by 10 -%}
+    {%- for address in customer.addresses -%}
+      <div style="margin-bottom: 16px;">{{ address | format_address }}</div>
+    {%- endfor -%}
+  {%- endpaginate -%}
+  {%- form 'customer_address', customer.new_address, class: 'form-grid' -%}
+    <input class="input" type="text" name="address[first_name]" placeholder="Nombre" aria-label="Nombre">
+    <input class="input" type="text" name="address[address1]" placeholder="Dirección" aria-label="Dirección">
+    <input class="input" type="text" name="address[city]" placeholder="Ciudad" aria-label="Ciudad">
+    <input class="input" type="text" name="address[phone]" placeholder="Teléfono" aria-label="Teléfono">
+    <button class="btn btn--dark" type="submit">Guardar dirección</button>
+  {%- endform -%}
+  <a href="{{ routes.account_url }}">Volver a mi cuenta</a>
+</div>

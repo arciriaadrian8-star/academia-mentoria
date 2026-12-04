@@ -1,0 +1,28 @@
+<section class="section">
+  <div class="page-width" style="max-width: 860px; text-align: {{ section.settings.align }};">
+    {%- if section.settings.heading != blank -%}<h2 style="font-size: clamp(28px, 5vw, 42px); font-weight: 900;">{{ section.settings.heading }}</h2>{%- endif -%}
+    <div class="rte">{{ section.settings.text }}</div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Texto",
+  "tag": "div",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Titular", "default": "Cuéntale a tu cliente quién eres" },
+    { "type": "richtext", "id": "text", "label": "Texto", "default": "<p>Escribe aquí por qué tu tienda es confiable.</p>" },
+    {
+      "type": "select",
+      "id": "align",
+      "label": "Alineación",
+      "default": "center",
+      "options": [
+        { "value": "left", "label": "Izquierda" },
+        { "value": "center", "label": "Centro" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Texto" }]
+}
+{% endschema %}

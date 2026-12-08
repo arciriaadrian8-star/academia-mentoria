@@ -75,7 +75,7 @@ const TOOLS: Tool[] = [
     href: "/calculadoras",
     kitOnly: true,
     title: "Calculadoras COD",
-    text: "Rentabilidad, precio ideal, métricas, efectividad de entrega y flujo de caja.",
+    text: "Utilidad real después de cancelados y devoluciones, combos de 2 y 3 unidades, precio ideal y flujo de caja.",
     icon: Calculator,
     tag: "Números",
   },

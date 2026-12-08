@@ -140,7 +140,7 @@ export function RealProfit({ v, set, money }: { v: Values; set: (k: string, valu
     if (r.profit <= 0 && r.cpaReal > r.maxCpaReal) {
       diagnosis.push({
         tone: "bad",
-        text: `Pierdes plata: cada pedido entregado te cuesta ${money(r.cpaReal)} en anuncios y como máximo puedes pagar ${money(r.maxCpaReal)}. Baja el CPA (mejores creativos) o sube el precio con una oferta 2x1.`,
+        text: `Pierdes plata: cada pedido entregado te cuesta ${money(r.cpaReal)} en anuncios y como máximo puedes pagar ${money(r.maxCpaReal)}. Baja el CPA (mejores creativos) o sube el ticket con combos de 2 y 3 unidades (pestaña Combos 1·2·3).`,
       });
     }
     if (r.cancelRate > 0.2) diagnosis.push({ tone: "warn", text: `Cancelas el ${pct(r.cancelRate, 0)} de los pedidos. Confirma por WhatsApp en menos de 1 hora y pide la dirección completa en el formulario.` });

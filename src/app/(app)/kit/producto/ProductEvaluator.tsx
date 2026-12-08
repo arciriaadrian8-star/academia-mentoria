@@ -135,6 +135,7 @@ export function ProductEvaluator() {
                 Crear los creativos
               </Link>
               <Link href="/calculadoras" className="btn btn-secondary btn-sm">Calcular mis números</Link>
+              <Link href="/calculadoras?tab=ofertas" className="btn btn-secondary btn-sm">Armar combos de 2 y 3</Link>
             </div>
           </div>
         ) : (

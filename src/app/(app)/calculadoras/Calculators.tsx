@@ -60,6 +60,8 @@ export function Calculators() {
 
   useEffect(() => {
     const saved = load();
+    const wanted = new URLSearchParams(window.location.search).get("tab");
+    if (wanted && TABS.some((t) => t.id === wanted)) setTab(wanted as TabId);
     if (saved) {
       setCurrency(saved.currency ?? "COP");
       setValues({ ...DEFAULTS, ...saved.values, flujo: { ...DEFAULTS.flujo, ...(saved.values?.flujo ?? {}) }, utilidad: { ...DEFAULTS.utilidad, ...(saved.values?.utilidad ?? {}) }, ofertas: { ...DEFAULTS.ofertas, ...(saved.values?.ofertas ?? {}) } });

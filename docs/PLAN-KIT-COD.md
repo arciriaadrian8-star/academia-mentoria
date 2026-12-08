@@ -36,3 +36,9 @@ Todo está integrado en la rama `claude/kit-v2` (PR final hacia `main`).
 - Calcula el **precio mínimo** de cada combo para no ganar menos que con 1 unidad y sugiere precios comerciales (terminados en 900).
 - Con la mezcla de clientes (60/30/10 por defecto) muestra ticket promedio y cuánto extra deja cada 100 pedidos sin gastar más en anuncios.
 - Gratis (sin IA). Se guarda en el navegador como las demás calculadoras.
+
+### Calculadora "Presupuesto de testeo" (nueva pestaña)
+- Con precio, costos, cancelados y entregas calcula el CPA máximo por pedido generado y el CPA objetivo.
+- Dice cuánto dinero necesita el estudiante para una semana de prueba con N creativos y el gasto diario.
+- Da las reglas para apagar o escalar en cifras reales (apagar al gastar 1,5 CPA máximos sin ventas, etc.) y un plan día por día.
+- Si el producto no da ni con anuncios gratis, lo avisa antes de gastar.

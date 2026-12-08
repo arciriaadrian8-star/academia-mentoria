@@ -19,7 +19,7 @@ export const MAKEDROP = {
 
 const drive = (id: string) => `https://drive.google.com/thumbnail?id=${id}&sz=w1200`;
 
-/** Casos de éxito reales de estudiantes (capturas sin datos de clientes). Se muestran en la portada (y en la masterclass). */
+/** Casos de éxito reales de estudiantes (capturas sin datos de clientes). Se muestran en la portada y en /membresia. */
 export const SUCCESS_CASES = [
   { title: "Emilio", text: "Su proceso en la mentoría y el crecimiento de sus pedidos en Shopify, contado por él mismo.", img: drive("1T7XX9NOwyLvdfTudtxj1Zblf5cEtmK71") },
   { title: "Jorge", text: "En octubre me escribió para celebrar la primera venta de su tienda.", img: null },

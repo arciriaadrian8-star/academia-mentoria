@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, Calculator, PackageCheck, Tag, TrendingUp, Wallet } from "lucide-react";
+import { BarChart3, Calculator, Layers, PackageCheck, Tag, TrendingUp, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { REAL_PROFIT_DEFAULTS, RealProfit } from "./RealProfit";
+import { OFFER_DEFAULTS, OfferBuilder } from "./OfferBuilder";
 
 const CURRENCIES = [
   { code: "COP", label: "🇨🇴 Peso colombiano (COP)", decimals: 0 },
@@ -22,6 +23,7 @@ type Values = Record<string, string>;
 const TABS = [
   { id: "utilidad", label: "Utilidad real", icon: TrendingUp },
   { id: "rentabilidad", label: "Antes de lanzar", icon: Calculator },
+  { id: "ofertas", label: "Combos 1·2·3", icon: Layers },
   { id: "precio", label: "Precio ideal", icon: Tag },
   { id: "anuncios", label: "Métricas de anuncios", icon: BarChart3 },
   { id: "logistica", label: "Efectividad logística", icon: PackageCheck },
@@ -31,6 +33,7 @@ type TabId = (typeof TABS)[number]["id"];
 
 const DEFAULTS: Record<TabId, Values> = {
   utilidad: REAL_PROFIT_DEFAULTS,
+  ofertas: OFFER_DEFAULTS,
   rentabilidad: { price: "89900", cost: "25000", ship: "15000", returnShip: "15000", fee: "0", other: "0", cpa: "18000", delivery: "70", daily: "20" },
   precio: { cost: "25000", ship: "15000", returnShip: "15000", fee: "0", other: "0", cpa: "18000", delivery: "70", margin: "20" },
   anuncios: { spend: "300000", impressions: "60000", clicks: "1200", orders: "20", revenue: "1798000", maxCpa: "" },
@@ -59,7 +62,7 @@ export function Calculators() {
     const saved = load();
     if (saved) {
       setCurrency(saved.currency ?? "COP");
-      setValues({ ...DEFAULTS, ...saved.values, flujo: { ...DEFAULTS.flujo, ...(saved.values?.flujo ?? {}) }, utilidad: { ...DEFAULTS.utilidad, ...(saved.values?.utilidad ?? {}) } });
+      setValues({ ...DEFAULTS, ...saved.values, flujo: { ...DEFAULTS.flujo, ...(saved.values?.flujo ?? {}) }, utilidad: { ...DEFAULTS.utilidad, ...(saved.values?.utilidad ?? {}) }, ofertas: { ...DEFAULTS.ofertas, ...(saved.values?.ofertas ?? {}) } });
     }
     setLoaded(true);
   }, []);
@@ -109,6 +112,7 @@ export function Calculators() {
       </div>
 
       {tab === "utilidad" && <RealProfit v={current} set={set} money={money} />}
+      {tab === "ofertas" && <OfferBuilder v={current} set={set} money={money} decimals={meta.decimals} />}
       {tab === "rentabilidad" && <Profitability v={current} set={set} money={money} />}
       {tab === "precio" && <PriceFinder v={current} set={set} money={money} decimals={meta.decimals} />}
       {tab === "anuncios" && <AdMetrics v={current} set={set} money={money} />}

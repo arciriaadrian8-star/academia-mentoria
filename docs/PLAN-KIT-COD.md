@@ -30,3 +30,9 @@ Todo está integrado en la rama `claude/kit-v2` (PR final hacia `main`).
 - Actualizar Next.js y fflate (npm audit marca vulnerabilidades moderadas).
 - Nada se probó contra Supabase ni Gemini reales: probar cada herramienta con una cuenta de prueba antes de anunciarla.
 - Siguiente: Coach IA con el método del mentor; conexión con Meta Ads (requiere revisión de app de Meta).
+
+### Calculadora "Combos 1·2·3" (nueva pestaña en Calculadoras)
+- Compara vender 1, 2 o 3 unidades por pedido: utilidad por entregado y por pedido generado (con cancelados, entregas, devoluciones y CPA).
+- Calcula el **precio mínimo** de cada combo para no ganar menos que con 1 unidad y sugiere precios comerciales (terminados en 900).
+- Con la mezcla de clientes (60/30/10 por defecto) muestra ticket promedio y cuánto extra deja cada 100 pedidos sin gastar más en anuncios.
+- Gratis (sin IA). Se guarda en el navegador como las demás calculadoras.

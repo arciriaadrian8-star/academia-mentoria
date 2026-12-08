@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { Package, TrendingDown, TrendingUp } from "lucide-react";
+import { formatMoney, markup, salePrice, TRENDS, type WinningProduct } from "@/lib/winning";
+import { cn } from "@/lib/utils";
+
+function scoreTone(score: number) {
+  return score >= 75 ? "bg-emerald-600" : score >= 55 ? "bg-amber-500" : "bg-zinc-500";
+}
+
+/** Tarjeta de un producto ganador en la vitrina. */
+export function ProductCard({ p, dropCountry }: { p: WinningProduct; dropCountry: string }) {
+  const country = p.country ?? dropCountry;
+  const price = salePrice(p);
+  const mk = markup(p);
+  const trend = TRENDS.find((t) => t.id === p.trend);
+  const score = p.strategy?.puntaje;
+  return (
+    <Link href={`/kit/ganadores/${p.id}`} className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
+      <div className="relative aspect-[4/3] bg-zinc-100">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {p.image_url ? (
+          <img src={p.image_url} alt={p.name} className="size-full object-cover" />
+        ) : (
+          <Package className="absolute inset-0 m-auto size-10 text-zinc-300" />
+        )}
+        {typeof score === "number" && (
+          <span className={cn("absolute top-3 left-3 rounded-full px-2.5 py-1 text-xs font-bold text-white shadow", scoreTone(score))}>{score}/100</span>
+        )}
+        {trend && (
+          <span className={cn("chip absolute top-3 right-3 shadow-sm", trend.chip)}>
+            {trend.id === "bajando" ? <TrendingDown className="size-3" /> : <TrendingUp className="size-3" />} {trend.label}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex items-center gap-2 text-xs text-zinc-500">
+          <span className="font-semibold text-zinc-400">#{p.position}</span>
+          {p.category && <span>{p.category}</span>}
+          <span>· {country}</span>
+        </div>
+        <h3 className="mt-0.5 font-bold group-hover:text-brand">{p.name}</h3>
+        {p.strategy?.por_que_funciona && <p className="mt-1 line-clamp-2 text-sm text-zinc-600">{p.strategy.por_que_funciona}</p>}
+        <div className="mt-auto grid grid-cols-3 gap-2 pt-3 text-center">
+          <div className="rounded-lg bg-zinc-50 p-2">
+            <p className="text-[11px] text-zinc-500">Costo</p>
+            <p className="text-sm font-semibold tabular-nums">{formatMoney(p.supplier_cost, country)}</p>
+          </div>
+          <div className="rounded-lg bg-zinc-50 p-2">
+            <p className="text-[11px] text-zinc-500">Venta</p>
+            <p className="text-sm font-semibold tabular-nums">{formatMoney(price, country)}</p>
+          </div>
+          <div className={cn("rounded-lg p-2", mk && mk >= 3 ? "bg-emerald-50 text-emerald-700" : mk ? "bg-amber-50 text-amber-800" : "bg-zinc-50")}>
+            <p className="text-[11px] opacity-80">Precio/costo</p>
+            <p className="text-sm font-semibold tabular-nums">{mk ? `${mk.toFixed(1)}x` : "—"}</p>
+          </div>
+        </div>
+        {(p.est_sales || p.active_ads || p.days_running) && (
+          <p className="mt-2 text-xs text-zinc-500">
+            {[p.est_sales, p.active_ads ? `${p.active_ads} anuncios activos` : null, p.days_running ? `${p.days_running} días pautándose` : null]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
+      </div>
+    </Link>
+  );
+}

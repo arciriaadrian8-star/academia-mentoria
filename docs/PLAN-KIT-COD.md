@@ -42,3 +42,11 @@ Todo está integrado en la rama `claude/kit-v2` (PR final hacia `main`).
 - Dice cuánto dinero necesita el estudiante para una semana de prueba con N creativos y el gasto diario.
 - Da las reglas para apagar o escalar en cifras reales (apagar al gastar 1,5 CPA máximos sin ventas, etc.) y un plan día por día.
 - Si el producto no da ni con anuncios gratis, lo avisa antes de gastar.
+
+### Verificación de la base de datos (PostgreSQL 16 local, con auth/storage simulados)
+- Los upgrades 15→19 aplican sin errores y se pueden re-ejecutar (idempotentes).
+- Puntos: `spend_points` acepta `creativos` y `respuestas`; el saldo baja bien.
+- Estudio de creativos: el alumno solo ve lo suyo y solo puede cambiar `done`; la limpieza marca los atascados y devuelve los puntos.
+- Radar de la comunidad: solo muestra ciudades/productos con 3+ alumnos distintos; sin Kit activo devuelve listas vacías.
+- Productos ganadores: el alumno solo ve tandas publicadas y no puede editar; el staff ve todo.
+- Corregido: re-ejecutar el upgrade 16 después del 19 fallaba por la lista de acciones de puntos.

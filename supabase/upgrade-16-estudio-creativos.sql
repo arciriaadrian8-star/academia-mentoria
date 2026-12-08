@@ -14,7 +14,7 @@ alter table public.settings
 -- Nueva acción en el historial de puntos.
 alter table public.ai_points_usage drop constraint if exists ai_points_usage_action_check;
 alter table public.ai_points_usage add constraint ai_points_usage_action_check
-  check (action in ('landing', 'rehacer_foto', 'guion', 'creativos'));
+  check (action in ('landing', 'rehacer_foto', 'guion', 'creativos', 'respuestas')); -- incluye 'respuestas' (upgrade-19) para poder re-ejecutar este archivo
 
 create table if not exists public.ai_creatives (
   id           uuid primary key default gen_random_uuid(),

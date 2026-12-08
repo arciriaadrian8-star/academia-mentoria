@@ -45,6 +45,8 @@ export interface Settings {
   points_redo: number;
   /** Estudio de creativos: paquete de prompts y textos (solo texto, barato). */
   points_creativos: number;
+  /** Respuestas que venden: 3 respuestas a un mensaje de cliente. */
+  points_respuestas: number;
 }
 
 export interface Course {

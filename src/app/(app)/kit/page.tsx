@@ -11,6 +11,7 @@ import {
   LineChart,
   Megaphone,
   MessageCircle,
+  MessagesSquare,
   Route,
   ScanSearch,
   Sparkles,
@@ -82,6 +83,14 @@ const TOOLS: { href: string; title: string; text: string; icon: typeof Wand2; ta
     text: "12 preguntas antes de invertir: gancho, dolor, margen y logística.",
     icon: ScanSearch,
     tag: "Producto",
+  },
+  {
+    href: "/kit/respuestas",
+    kitOnly: true,
+    title: "Respuestas que venden",
+    text: "Pega el comentario o mensaje del cliente y recibe 3 respuestas listas para cerrar la venta o salvar la entrega.",
+    icon: MessagesSquare,
+    tag: "Ventas",
   },
   {
     href: "/kit/whatsapp",

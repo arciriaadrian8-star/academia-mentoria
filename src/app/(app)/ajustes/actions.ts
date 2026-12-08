@@ -32,6 +32,7 @@ export async function updateSettings(formData: FormData) {
       points_landing_text: Math.round(clampNum(str(formData, "points_landing_text"), 0, 100000, 30)),
       points_redo: Math.round(clampNum(str(formData, "points_redo"), 0, 100000, 80)),
       points_creativos: Math.round(clampNum(str(formData, "points_creativos"), 0, 100000, 20)),
+      points_respuestas: Math.round(clampNum(str(formData, "points_respuestas"), 0, 100000, 3)),
     })
     .eq("id", 1);
   if (error) throw error;

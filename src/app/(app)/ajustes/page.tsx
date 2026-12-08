@@ -130,6 +130,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <input id="points_creativos" name="points_creativos" type="number" min={0} defaultValue={settings.points_creativos} className="input" />
               <p className="hint">Solo texto: ángulos, prompts y guion. Gasto en Gemini: ~COP 40. Las imágenes las hace el alumno con sus créditos de Google.</p>
             </div>
+            <div>
+              <label className="label" htmlFor="points_respuestas">Respuestas que venden cuesta</label>
+              <input id="points_respuestas" name="points_respuestas" type="number" min={0} defaultValue={settings.points_respuestas} className="input" />
+              <p className="hint">3 respuestas a un comentario o mensaje de un cliente. Gasto en Gemini: menos de COP 5.</p>
+            </div>
           </div>
           <div>
             <label className="label" htmlFor="landing_max_cop">Gasto máximo de IA por landing (COP)</label>

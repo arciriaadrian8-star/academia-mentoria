@@ -4,7 +4,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const GEMINI = "https://generativelanguage.googleapis.com";
 const key = () => (Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GEMINI_KEY") ?? Deno.env.get("GOOGLE_API_KEY") ?? "").trim();
-const MODELS = [Deno.env.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"].filter(Boolean) as string[];
+// Pocos modelos de respaldo: cada intento cuesta tiempo y el alumno está esperando.
+const MODELS = [...new Set([Deno.env.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-2.5-flash"].filter(Boolean) as string[])];
 const INLINE_MAX = 18 * 1024 * 1024; // hasta 18 MB el video va directo, sin subirlo a Files API
 const DAILY_LIMIT = 5;
 
@@ -122,12 +123,46 @@ REGLAS DEL GUION
 Responde SOLO con el JSON del esquema.`;
 }
 
+// ---------------------------------------------------------------------------
+// Tiempos: cada fase tiene un presupuesto total. Si se acaba, se marca el error
+// (con mensaje claro) en vez de quedarse "Analizando…" para siempre.
+// ---------------------------------------------------------------------------
+const PHASE_BUDGET_MS = 140_000; // margen bajo el límite de tiempo de las funciones de Supabase
+const CALL_MAX_MS = 100_000; // máximo por llamada a Gemini
+const MAX_ATTEMPTS = 3; // reintentos que puede pedir el alumno sobre el mismo video
+
+/** Error con mensaje para el alumno. `retry` = vale la pena reintentar con el mismo video. */
+class FriendlyError extends Error {
+  constructor(message: string, public retry: boolean, public detail = "") {
+    super(message);
+  }
+}
+const MSG = {
+  saturado: "La IA de Google está saturada en este momento. Espera unos minutos y pulsa «Reintentar».",
+  tiempo: "La IA tardó demasiado en responder y cancelamos el análisis. Pulsa «Reintentar» o prueba con un video más corto (15 a 60 s).",
+  bloqueado: "La IA no quiso analizar este video (puede chocar con sus políticas de contenido). Prueba con otro anuncio.",
+  formato: "No pudimos leer el video. Expórtalo como MP4 (H.264) y vuelve a subirlo.",
+  config: "La herramienta no está configurada todavía. Avísale a tu mentor (falta la clave de la IA).",
+  sinVideo: "El video ya no está disponible. Súbelo de nuevo.",
+  general: "Algo falló al analizar el video. Pulsa «Reintentar»; si vuelve a pasar, prueba con otro video.",
+};
+
+function remaining(deadline: number) {
+  return deadline - Date.now();
+}
+function timeoutFor(deadline: number) {
+  const left = remaining(deadline);
+  if (left < 5_000) throw new FriendlyError(MSG.tiempo, true, "sin presupuesto de tiempo");
+  return AbortSignal.timeout(Math.min(left, CALL_MAX_MS));
+}
+const isAbort = (e: unknown) => (e as Error)?.name === "TimeoutError" || (e as Error)?.name === "AbortError";
+
 async function gemini(path: string, init: RequestInit) {
   const url = `${GEMINI}${path}${path.includes("?") ? "&" : "?"}key=${key()}`;
   return fetch(url, init);
 }
 
-async function uploadToGemini(bytes: Uint8Array, mime: string, name: string) {
+async function uploadToGemini(bytes: Uint8Array, mime: string, name: string, deadline: number) {
   const start = await gemini("/upload/v1beta/files", {
     method: "POST",
     headers: {
@@ -138,30 +173,36 @@ async function uploadToGemini(bytes: Uint8Array, mime: string, name: string) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ file: { display_name: name } }),
+    signal: timeoutFor(deadline),
   });
   const uploadUrl = start.headers.get("x-goog-upload-url");
-  if (!start.ok || !uploadUrl) throw new Error(`Gemini no aceptó el archivo (${start.status}): ${(await start.text()).slice(0, 200)}`);
+  if (!start.ok || !uploadUrl) {
+    const busy = start.status === 429 || start.status >= 500;
+    throw new FriendlyError(busy ? MSG.saturado : MSG.general, true, `upload start ${start.status}: ${(await start.text()).slice(0, 200)}`);
+  }
   const up = await fetch(uploadUrl, {
     method: "POST",
     headers: { "X-Goog-Upload-Offset": "0", "X-Goog-Upload-Command": "upload, finalize", "Content-Length": String(bytes.byteLength) },
-    body: bytes,
+    body: bytes as unknown as BodyInit,
+    signal: timeoutFor(deadline),
   });
-  if (!up.ok) throw new Error(`Error subiendo el video a Gemini (${up.status})`);
+  if (!up.ok) throw new FriendlyError(up.status === 429 || up.status >= 500 ? MSG.saturado : MSG.general, true, `upload ${up.status}`);
   const { file } = await up.json();
-  // esperar a que el video quede procesado
-  for (let i = 0; i < 80; i++) {
-    const res = await gemini(`/v1beta/${file.name}`, { method: "GET" });
+  // esperar a que Gemini termine de procesar el video, sin pasarse del presupuesto
+  while (remaining(deadline) > 15_000) {
+    const res = await gemini(`/v1beta/${file.name}`, { method: "GET", signal: timeoutFor(deadline) });
     const f = await res.json();
     if (f.state === "ACTIVE") return f as { name: string; uri: string; mimeType: string };
-    if (f.state === "FAILED") throw new Error("Gemini no pudo procesar el video. Prueba con otro formato (MP4).");
-    await new Promise((r) => setTimeout(r, 1500));
+    if (f.state === "FAILED") throw new FriendlyError(MSG.formato, false, "Gemini FAILED al procesar el archivo");
+    await new Promise((r) => setTimeout(r, 2000));
   }
-  throw new Error("El video tardó demasiado en procesarse. Prueba con un video más corto.");
+  await gemini(`/v1beta/${file.name}`, { method: "DELETE" }).catch(() => {});
+  throw new FriendlyError(MSG.tiempo, true, "Gemini no terminó de procesar el archivo a tiempo");
 }
 
 type Media = { file_data: { mime_type: string; file_uri: string } } | { inline_data: { mime_type: string; data: string } };
 
-async function callModel(model: string, media: Media, prompt: string, thinking: Record<string, unknown> | null) {
+async function callModel(model: string, media: Media, prompt: string, thinking: Record<string, unknown> | null, deadline: number) {
   const generationConfig: Record<string, unknown> = {
     responseMimeType: "application/json",
     responseSchema: SCHEMA,
@@ -173,37 +214,66 @@ async function callModel(model: string, media: Media, prompt: string, thinking: 
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ contents: [{ role: "user", parts: [media, { text: prompt }] }], generationConfig }),
+    signal: timeoutFor(deadline),
   });
 }
 
-async function generate(media: Media, prompt: string) {
-  let lastError = "";
+async function generate(media: Media, prompt: string, deadline: number) {
   let busy = false;
+  let timedOut = false;
+  let detail = "";
   for (const model of MODELS) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      let res = await callModel(model, media, prompt, { thinkingLevel: "low" });
-      if (res.status === 400) res = await callModel(model, media, prompt, { thinkingBudget: 0 });
-      if (res.status === 400) res = await callModel(model, media, prompt, null);
+    if (remaining(deadline) < 20_000) break;
+    try {
+      let res = await callModel(model, media, prompt, { thinkingLevel: "low" }, deadline);
+      if (res.status === 400) res = await callModel(model, media, prompt, { thinkingBudget: 0 }, deadline);
+      if (res.status === 400) res = await callModel(model, media, prompt, null, deadline);
       if (res.status === 404) {
-        lastError = `Modelo ${model} no disponible`;
-        break;
+        detail = `modelo ${model} no disponible`;
+        continue;
       }
       if (res.status === 503 || res.status === 429 || res.status === 500) {
         busy = true;
-        lastError = `Gemini saturado (${res.status})`;
-        // un reintento corto y si sigue ocupado pasamos al siguiente modelo
-        if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
+        detail = `${model} saturado (${res.status})`;
+        await new Promise((r) => setTimeout(r, 1500));
         continue;
       }
       const data = await res.json();
-      if (!res.ok) throw new Error(`Gemini respondió con error (${res.status}): ${JSON.stringify(data).slice(0, 300)}`);
-      const text = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string; thought?: boolean }) => (p.thought ? "" : p.text ?? "")).join("") ?? "";
-      if (!text) throw new Error("La IA no devolvió respuesta (puede que el video haya sido bloqueado por las políticas de contenido).");
-      return { model, result: JSON.parse(text) };
+      if (!res.ok) {
+        const raw = JSON.stringify(data).slice(0, 300);
+        if (res.status === 400 && /video|mime|file|format|decode/i.test(raw)) throw new FriendlyError(MSG.formato, false, raw);
+        if (res.status === 400 || res.status === 403) throw new FriendlyError(MSG.general, true, `${model} ${res.status}: ${raw}`);
+        detail = `${model} ${res.status}: ${raw}`;
+        continue;
+      }
+      const cand = data?.candidates?.[0];
+      const text = cand?.content?.parts?.map((p: { text?: string; thought?: boolean }) => (p.thought ? "" : p.text ?? "")).join("") ?? "";
+      if (!text) {
+        if (data?.promptFeedback?.blockReason || cand?.finishReason === "SAFETY" || cand?.finishReason === "PROHIBITED_CONTENT") {
+          throw new FriendlyError(MSG.bloqueado, false, `bloqueado: ${data?.promptFeedback?.blockReason ?? cand?.finishReason}`);
+        }
+        detail = `${model} sin texto (${cand?.finishReason ?? "?"})`;
+        continue;
+      }
+      try {
+        return { model, result: JSON.parse(text) };
+      } catch {
+        detail = `${model} devolvió JSON incompleto (${cand?.finishReason ?? "?"})`;
+        continue;
+      }
+    } catch (e) {
+      if (e instanceof FriendlyError) throw e;
+      if (isAbort(e)) {
+        timedOut = true;
+        detail = `${model} sin respuesta a tiempo`;
+        continue;
+      }
+      detail = `${model}: ${String((e as Error)?.message ?? e).slice(0, 200)}`;
     }
   }
-  if (busy) throw new Error("La IA de Google está saturada en este momento. Intenta de nuevo en unos minutos.");
-  throw new Error(lastError || "No hay modelo de Gemini disponible");
+  if (timedOut || remaining(deadline) < 20_000) throw new FriendlyError(MSG.tiempo, true, detail);
+  if (busy) throw new FriendlyError(MSG.saturado, true, detail);
+  throw new FriendlyError(MSG.general, true, detail);
 }
 
 function toBase64(bytes: Uint8Array) {
@@ -214,59 +284,87 @@ function toBase64(bytes: Uint8Array) {
 }
 
 const adminClient = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const attemptsOf = (row: { result?: { _attempts?: number } | null }) => Number(row?.result?._attempts ?? 1);
 
-async function fail(id: string, e: unknown, videoPath?: string | null, geminiFile?: string | null) {
+/**
+ * Marca el error con un mensaje claro para el alumno.
+ * Si el error se puede reintentar, el video se conserva (24 h) para el botón «Reintentar».
+ */
+async function fail(row: { id: string; video_path?: string | null; result?: { _attempts?: number } | null }, e: unknown, geminiFile?: string | null) {
+  const admin = adminClient();
+  const friendly = e instanceof FriendlyError ? e : new FriendlyError(isAbort(e) ? MSG.tiempo : MSG.general, true, String((e as Error)?.message ?? e));
+  const attempts = attemptsOf(row);
+  const keepVideo = friendly.retry && attempts < MAX_ATTEMPTS && Boolean(row.video_path);
+  console.error(`analizar-video ${row.id} intento ${attempts}: ${friendly.message} | ${friendly.detail}`);
+  await admin
+    .from("ai_scripts")
+    .update({
+      status: "error",
+      result: { _attempts: attempts, _retry: keepVideo },
+      error: friendly.message.slice(0, 1000),
+      video_path: keepVideo ? row.video_path : null,
+      finished_at: new Date().toISOString(),
+    })
+    .eq("id", row.id);
+  if (geminiFile) await gemini(`/v1beta/${geminiFile}`, { method: "DELETE" }).catch(() => {});
+  if (!keepVideo && row.video_path) await admin.storage.from("ai-videos").remove([row.video_path]).catch(() => {});
+}
+
+async function finish(row: { id: string; video_path?: string | null }, model: string, result: Record<string, unknown>) {
   const admin = adminClient();
   await admin
     .from("ai_scripts")
-    .update({ status: "error", result: null, error: String((e as Error)?.message ?? e).slice(0, 1000), finished_at: new Date().toISOString() })
-    .eq("id", id);
-  if (geminiFile) await gemini(`/v1beta/${geminiFile}`, { method: "DELETE" }).catch(() => {});
-  if (videoPath) await admin.storage.from("ai-videos").remove([videoPath]).catch(() => {});
+    .update({ status: "listo", video_path: null, result: { ...result, modelo: model }, finished_at: new Date().toISOString(), error: null })
+    .eq("id", row.id);
+  if (row.video_path) await admin.storage.from("ai-videos").remove([row.video_path]).catch(() => {});
 }
 
-/** Fase 1: sube el video a Gemini y espera a que esté listo. Luego llama a la fase 2 en otra invocación. */
+/** Fase 1: lee el video. Si es liviano lo analiza de una; si no, lo sube a Gemini y llama a la fase 2. */
 async function phaseUpload(id: string, selfUrl: string) {
+  const deadline = Date.now() + PHASE_BUDGET_MS;
   const admin = adminClient();
   const { data: row } = await admin.from("ai_scripts").select("*").eq("id", id).single();
   if (!row) return;
+  const attempts = attemptsOf(row);
+  const setStage = (stage: string, extra: Record<string, unknown> = {}) =>
+    admin.from("ai_scripts").update({ result: { _stage: stage, _attempts: attempts, ...extra } }).eq("id", id);
   try {
-    if (!key()) throw new Error("Falta configurar GEMINI_API_KEY en los secretos de Supabase.");
-    if (!row.video_path) throw new Error("No se encontró el video.");
+    if (!key()) throw new FriendlyError(MSG.config, false, "Falta GEMINI_API_KEY");
+    if (!row.video_path) throw new FriendlyError(MSG.sinVideo, false);
     const { data: blob, error } = await admin.storage.from("ai-videos").download(row.video_path);
-    if (error || !blob) throw new Error("No se pudo leer el video subido.");
+    if (error || !blob) throw new FriendlyError(MSG.sinVideo, false, error?.message ?? "");
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const mime = blob.type && blob.type.startsWith("video/") ? blob.type : "video/mp4";
 
     // Camino rápido: video liviano va directo a la IA en la misma llamada.
     if (bytes.byteLength <= INLINE_MAX) {
-      const { model, result } = await generate({ inline_data: { mime_type: mime, data: toBase64(bytes) } }, buildPrompt(row));
-      await admin
-        .from("ai_scripts")
-        .update({ status: "listo", video_path: null, result: { ...result, modelo: model }, finished_at: new Date().toISOString(), error: null })
-        .eq("id", id);
-      await admin.storage.from("ai-videos").remove([row.video_path]).catch(() => {});
+      await setStage("generando");
+      const { model, result } = await generate({ inline_data: { mime_type: mime, data: toBase64(bytes) } }, buildPrompt(row), deadline);
+      await finish(row, model, result);
       return;
     }
 
-    const file = await uploadToGemini(bytes, mime, `${row.id}.mp4`);
-    await admin.storage.from("ai-videos").remove([row.video_path]).catch(() => {});
-    await admin
-      .from("ai_scripts")
-      .update({ video_path: null, result: { _stage: "subido", _file: { name: file.name, uri: file.uri, mime: file.mimeType ?? mime } } })
-      .eq("id", id);
-    await fetch(selfUrl, {
+    await setStage("subiendo");
+    const file = await uploadToGemini(bytes, mime, `${row.id}.mp4`, deadline);
+    await setStage("subido", { _file: { name: file.name, uri: file.uri, mime: file.mimeType ?? mime } });
+    const res = await fetch(selfUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_ANON_KEY")}`, apikey: Deno.env.get("SUPABASE_ANON_KEY")! },
       body: JSON.stringify({ id, phase: "generate" }),
+      signal: AbortSignal.timeout(20_000),
     });
+    if (!res.ok) {
+      await gemini(`/v1beta/${file.name}`, { method: "DELETE" }).catch(() => {});
+      throw new FriendlyError(MSG.general, true, `no arrancó la fase 2 (${res.status})`);
+    }
   } catch (e) {
-    await fail(id, e, row.video_path);
+    await fail(row, e);
   }
 }
 
 /** Fase 2: genera el análisis y el guion. Solo corre si la fase 1 dejó el archivo listo. */
 async function phaseGenerate(id: string) {
+  const deadline = Date.now() + PHASE_BUDGET_MS;
   const admin = adminClient();
   const { data: row } = await admin.from("ai_scripts").select("*").eq("id", id).single();
   const file = row?.result?._file as { name: string; uri: string; mime: string } | undefined;
@@ -274,29 +372,38 @@ async function phaseGenerate(id: string) {
   // marcar como tomada para que no corra dos veces
   const { data: claimed } = await admin
     .from("ai_scripts")
-    .update({ result: { _stage: "generando", _file: file } })
+    .update({ result: { _stage: "generando", _file: file, _attempts: attemptsOf(row) } })
     .eq("id", id)
     .eq("result->>_stage", "subido")
     .select("id")
     .maybeSingle();
   if (!claimed) return;
   try {
-    const { model, result } = await generate({ file_data: { mime_type: file.mime, file_uri: file.uri } }, buildPrompt(row));
-    await admin
-      .from("ai_scripts")
-      .update({ status: "listo", result: { ...result, modelo: model }, finished_at: new Date().toISOString(), error: null })
-      .eq("id", id);
+    const { model, result } = await generate({ file_data: { mime_type: file.mime, file_uri: file.uri } }, buildPrompt(row), deadline);
+    await finish(row, model, result);
     await gemini(`/v1beta/${file.name}`, { method: "DELETE" }).catch(() => {});
   } catch (e) {
-    await fail(id, e, null, file.name);
+    await fail(row, e, file.name);
   }
+}
+
+/** Cuenta los análisis del día que sí gastan cupo (los que fallaron no cuentan). */
+async function usedToday(userId: string) {
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { count } = await adminClient()
+    .from("ai_scripts")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .neq("status", "error")
+    .gte("created_at", since);
+  return count ?? 0;
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
 
-  const { id, phase } = await req.json().catch(() => ({}));
+  const { id, phase, retry } = await req.json().catch(() => ({}));
   if (!id) return json({ error: "Falta el id" }, 400);
 
   // Fase 2 (llamada interna): solo avanza filas que la fase 1 dejó listas.
@@ -312,9 +419,12 @@ Deno.serve(async (req) => {
   const user = userData?.user;
   if (!user) return json({ error: "No autorizado" }, 401);
 
-  const { data: row } = await userClient.from("ai_scripts").select("id, user_id, status, result").eq("id", id).maybeSingle();
+  const { data: row } = await userClient
+    .from("ai_scripts")
+    .select("id, user_id, status, result, video_path, created_at")
+    .eq("id", id)
+    .maybeSingle();
   if (!row || row.user_id !== user.id) return json({ error: "No encontrado" }, 404);
-  if (row.status !== "procesando" || row.result) return json({ ok: true, status: row.status });
 
   const admin = adminClient();
   const { data: profile } = await admin.from("profiles").select("role, active, access_until").eq("id", user.id).single();
@@ -322,11 +432,31 @@ Deno.serve(async (req) => {
   if (profile.role === "kit" && profile.access_until && new Date(profile.access_until).getTime() <= Date.now()) {
     return json({ error: "Acceso vencido" }, 403);
   }
-  if (profile.role !== "admin" && profile.role !== "coach") {
-    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-    const { count } = await admin.from("ai_scripts").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
-    if ((count ?? 0) > DAILY_LIMIT) {
-      await admin.from("ai_scripts").update({ status: "error", error: `Llegaste al límite de ${DAILY_LIMIT} análisis por día. Vuelve mañana.` }).eq("id", id);
+  const limited = profile.role !== "admin" && profile.role !== "coach";
+
+  if (retry) {
+    // Reintento con el mismo video: solo si falló por algo que vale la pena reintentar.
+    const attempts = attemptsOf(row);
+    const fresh = Date.now() - new Date(row.created_at).getTime() < 24 * 3600 * 1000;
+    if (row.status !== "error" || !row.video_path || !row.result?._retry || !fresh || attempts >= MAX_ATTEMPTS) {
+      return json({ error: "Este guion ya no se puede reintentar. Sube el video de nuevo." }, 409);
+    }
+    if (limited && (await usedToday(user.id)) >= DAILY_LIMIT) {
+      return json({ error: `Llegaste al límite de ${DAILY_LIMIT} análisis por día. Vuelve mañana.` }, 429);
+    }
+    const { data: claimed } = await admin
+      .from("ai_scripts")
+      .update({ status: "procesando", error: null, finished_at: null, created_at: new Date().toISOString(), result: { _attempts: attempts + 1 } })
+      .eq("id", id)
+      .eq("status", "error")
+      .select("id")
+      .maybeSingle();
+    if (!claimed) return json({ ok: true, status: "procesando" });
+  } else {
+    if (row.status !== "procesando" || row.result) return json({ ok: true, status: row.status });
+    // incluye el guion actual: por eso «mayor que»
+    if (limited && (await usedToday(user.id)) > DAILY_LIMIT) {
+      await fail(row, new FriendlyError(`Llegaste al límite de ${DAILY_LIMIT} análisis por día. Vuelve mañana.`, false));
       return json({ error: "Límite diario" }, 429);
     }
   }

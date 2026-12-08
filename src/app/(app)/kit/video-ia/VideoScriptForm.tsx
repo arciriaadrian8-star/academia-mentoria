@@ -50,7 +50,8 @@ export function VideoScriptForm({ userId }: { userId: string }) {
     const form = e.currentTarget;
     setUploading(true);
     const supabase = createClient();
-    const path = `${userId}/${safeFileName(file.name)}`;
+    // Nombre único: dos videos con el mismo nombre no chocan.
+    const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeFileName(file.name) || "video.mp4"}`;
     const { error } = await supabase.storage.from("ai-videos").upload(path, file, { contentType: file.type || "video/mp4" });
     setUploading(false);
     if (error) return setLocalError(`No se pudo subir el video: ${error.message}`);
@@ -124,7 +125,7 @@ export function VideoScriptForm({ userId }: { userId: string }) {
         {busy && <Loader2 className="size-4 animate-spin" />}
         {uploading ? "Subiendo video..." : pending ? "Enviando a la IA..." : "Analizar y crear mi guion"}
       </button>
-      <p className="text-xs text-zinc-500">La IA tarda entre 20 segundos y 1 minuto. El video se borra apenas termina el análisis. Máximo 5 por día.</p>
+      <p className="text-xs text-zinc-500">La IA tarda entre 20 segundos y 2 minutos. El video se borra apenas termina el análisis (si falla, lo guardamos 24 h para que puedas reintentar). Máximo 5 guiones por día: los que fallan no cuentan.</p>
     </form>
   );
 }

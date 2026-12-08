@@ -29,6 +29,14 @@ import { RenewForm } from "@/app/kit-acceso/RenewForm";
 /** Las herramientas con `kitOnly` son las que ven las cuentas «Solo Kit» (acceso con código). */
 const TOOLS: { href: string; title: string; text: string; icon: typeof Wand2; tag: string; kitOnly?: boolean }[] = [
   {
+    href: "/kit/ganadores",
+    kitOnly: true,
+    title: "Productos ganadores de la semana",
+    text: "Los productos que elige tu mentor cada semana, con métricas, estrategia y botones para lanzarlos en minutos.",
+    icon: Trophy,
+    tag: "Nuevo",
+  },
+  {
     href: "/kit/landing",
     kitOnly: true,
     title: LANDING_TOOL_NAME,
@@ -185,11 +193,11 @@ export default async function KitPage({ searchParams }: { searchParams: Promise<
     {
       n: 1,
       title: "Elige un producto ganador",
-      text: "Pásalo por las 12 preguntas antes de invertir: gancho, dolor, margen y logística.",
+      text: "Parte de los productos ganadores de la semana y pásalo por las 12 preguntas antes de invertir.",
       icon: ScanSearch,
       status: status(0),
-      primary: { href: "/kit/producto", label: "Evaluar producto" },
-      secondary: { href: "/calculadoras", label: "Calcular números" },
+      primary: { href: "/kit/ganadores", label: "Ver productos ganadores" },
+      secondary: { href: "/kit/producto", label: "Evaluar un producto" },
     },
     {
       n: 2,

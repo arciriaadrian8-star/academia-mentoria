@@ -2,23 +2,31 @@
 
 Alcance: solo las herramientas del Kit COD que reciben los estudiantes. No se toca Classroom, Comunidad, Calendario, Miembros ni Sesiones.
 
-## Estado
+Todo está integrado en la rama `claude/kit-v2` (PR final hacia `main`).
 
-| # | Mejora | Rama / PR | Estado |
-|---|--------|-----------|--------|
-| 1 | Guion IA estable: sin análisis colgados, errores claros, «Reintentar», cupo justo | `claude/guion-ia-estable` (PR #2) | Listo para revisar |
-| 2 | Estudio de creativos: la IA escribe ángulos, prompts de imagen y video y textos; el alumno produce gratis con su cuenta de Google | `claude/estudio-creativos` (PR #3) | Listo para revisar |
-| 3 | Conectar agentes: evaluador → landing / creativos, landing → creativos, creativos → campañas | `claude/kit-guiado` | Listo para revisar |
-| 4 | Kit COD guiado y más premium: camino de 4 pasos con avance real y saldo de puntos | `claude/kit-guiado` | Listo para revisar |
-| 6 | Siguiente: pulir el diseño de Calculadoras, Campañas y WhatsApp; Analizador de campañas que lea los creativos | — | Pendiente |
-| 5 | Radar de productos (tipo DropKiller) | — | Solo con una fuente de datos real |
+## Herramientas
 
-## Cómo publicar cada PR
-1. Ejecutar en Supabase (SQL Editor) el archivo `supabase/upgrade-XX-*.sql` del PR.
-2. Desplegar la función que cambió: `supabase functions deploy <nombre>`.
-3. Hacer merge para que Netlify publique la web.
+| Herramienta | Qué hace | SQL | Función de Supabase |
+|---|---|---|---|
+| Guion IA estable | Sin análisis colgados, errores claros, «Reintentar», cupo justo | 15 | `analizar-video` (actualizar) |
+| Estudio de creativos | Ángulos, prompts de imagen y video, textos; el alumno produce gratis en Google | 16 | `crear-creativos` |
+| Kit guiado | Camino de 4 pasos con avance real y saldo de puntos; agentes conectados | — | — |
+| Utilidad real | Ganancia real con cancelaciones, devoluciones y CPA real (% o número de pedidos) | — | — |
+| Productos ganadores | Vitrina semanal curada por el mentor con estrategia IA y botones de 1 clic | 17 | `estrategia-producto` |
+| Centro de pedidos + Radar | Reporte de Dropi → utilidad, ciudades, transportadoras, novedades por WhatsApp; radar anónimo de la comunidad | 18 | — |
+| Respuestas que venden | 3 respuestas con IA a comentarios y mensajes; biblioteca gratis de objeciones | 19 | `responder-objeciones` |
+| Analizador de campañas | CPA máximo real con cancelaciones, ROAS real y ganancia real | — | — |
+
+## Cómo publicar (en orden)
+1. Supabase → SQL Editor: ejecutar `upgrade-15`, `16`, `17`, `18` y `19` (en ese orden).
+2. Desplegar funciones: `analizar-video`, `crear-creativos`, `estrategia-producto`, `responder-objeciones` (todas usan el secreto `GEMINI_API_KEY` que ya existe).
+3. Hacer merge del PR `claude/kit-v2` → `main` para que el hosting publique la web.
+4. Ajustes → Puntos de IA: revisar los costos de «Paquete de creativos» (20) y «Respuestas que venden» (3).
 
 ## Pendientes y notas
-- Actualizar Next.js y fflate (npm audit marca vulnerabilidades moderadas en las versiones actuales).
-- Falta el mensaje de error real de los guiones «Corrector de postura» que fallaron.
-- Costos en puntos configurables en Ajustes → Puntos de IA (landing, landing de texto, rehacer foto y paquete de creativos).
+- Probar el Centro de pedidos con un reporte real de Dropi (los nombres de columnas se adivinaron; hay un revisor de columnas para corregir).
+- Ajustar los campos de Productos ganadores con una captura real de DropKiller. Publicar análisis propio, no copiar la base de DropKiller (revisar sus términos).
+- Avisar en los términos que los pedidos se usan de forma anónima y agregada para el Radar de la comunidad.
+- Actualizar Next.js y fflate (npm audit marca vulnerabilidades moderadas).
+- Nada se probó contra Supabase ni Gemini reales: probar cada herramienta con una cuenta de prueba antes de anunciarla.
+- Siguiente: Coach IA con el método del mentor; conexión con Meta Ads (requiere revisión de app de Meta).

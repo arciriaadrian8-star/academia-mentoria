@@ -12,6 +12,7 @@ import {
   Megaphone,
   MessageCircle,
   MessagesSquare,
+  PackageSearch,
   Route,
   ScanSearch,
   Sparkles,
@@ -93,6 +94,14 @@ const TOOLS: { href: string; title: string; text: string; icon: typeof Wand2; ta
     tag: "Producto",
   },
   {
+    href: "/kit/pedidos",
+    kitOnly: true,
+    title: "Centro de pedidos",
+    text: "Sube el reporte de Dropi: utilidad real, efectividad por ciudad y transportadora, novedades con WhatsApp en 1 clic y el radar de la comunidad.",
+    icon: PackageSearch,
+    tag: "Nuevo",
+  },
+  {
     href: "/kit/respuestas",
     kitOnly: true,
     title: "Respuestas que venden",
@@ -169,13 +178,15 @@ export default async function KitPage({ searchParams }: { searchParams: Promise<
   const { supabase, user, profile, isKitOnly } = await requireKit();
   const tools = isKitOnly ? TOOLS.filter((t) => t.kitOnly) : TOOLS;
 
-  const [points, landings, creatives, scripts, roadmap] = await Promise.all([
+  const [points, landings, creatives, scripts, roadmap, orders] = await Promise.all([
     getPointsBalance(supabase, user.id),
     supabase.from("ai_landings").select("id, product", { count: "exact" }).eq("user_id", user.id).eq("status", "listo").order("created_at", { ascending: false }).limit(1),
     supabase.from("ai_creatives").select("id, product, result, done", { count: "exact" }).eq("user_id", user.id).eq("status", "listo").order("created_at", { ascending: false }).limit(1),
     supabase.from("ai_scripts").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "listo"),
     isKitOnly ? Promise.resolve({ count: 0 }) : supabase.from("roadmap_progress").select("task_key", { count: "exact", head: true }).eq("user_id", user.id),
+    supabase.from("cod_orders").select("id", { count: "exact", head: true }).eq("user_id", user.id),
   ]);
+  const nOrders = orders.error ? 0 : (orders.count ?? 0);
   const progress = Math.round(((roadmap.count ?? 0) / ROADMAP_KEYS.length) * 100);
 
   const lastLanding = landings.data?.[0] as { id: string; product: string } | undefined;
@@ -185,7 +196,7 @@ export default async function KitPage({ searchParams }: { searchParams: Promise<
   const nScripts = scripts.count ?? 0;
   const creativeProgress = progressOf(lastCreatives?.result, lastCreatives?.done);
 
-  const done = [nLandings > 0 || nCreatives > 0, nLandings > 0, nCreatives > 0 && creativeProgress.done > 0, nCreatives > 0 && creativeProgress.pct >= 50];
+  const done = [nLandings > 0 || nCreatives > 0, nLandings > 0, nCreatives > 0 && creativeProgress.done > 0, nOrders > 0];
   const current = done.findIndex((d) => !d);
   const status = (i: number): StepStatus => (done[i] ? "listo" : i === current ? "actual" : "pendiente");
 
@@ -225,11 +236,12 @@ export default async function KitPage({ searchParams }: { searchParams: Promise<
     {
       n: 4,
       title: "Lanza, mide y optimiza",
-      text: "Pega tus métricas y te digo si escalar, optimizar o apagar. Confirma pedidos por WhatsApp.",
+      text: "Sube tu reporte de Dropi para ver tu utilidad real y salvar novedades, y analiza tus campañas con el CPA real.",
       icon: BarChart3,
       status: status(3),
-      primary: { href: "/kit/campanas", label: "Analizar campañas" },
-      secondary: { href: "/kit/whatsapp", label: "Mensajes de WhatsApp" },
+      detail: nOrders ? `${nOrders} pedidos cargados del reporte de Dropi` : undefined,
+      primary: { href: "/kit/pedidos", label: "Centro de pedidos" },
+      secondary: { href: "/kit/campanas", label: "Analizar campañas" },
     },
   ];
   const completed = done.filter(Boolean).length;

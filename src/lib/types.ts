@@ -43,6 +43,8 @@ export interface Settings {
   /** Formatos sin fotos con IA (rápida, textos, prompts). */
   points_landing_text: number;
   points_redo: number;
+  /** Estudio de creativos: paquete de prompts y textos (solo texto, barato). */
+  points_creativos: number;
 }
 
 export interface Course {

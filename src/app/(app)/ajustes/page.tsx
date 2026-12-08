@@ -95,7 +95,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </fieldset>
 
         <fieldset className="space-y-4 rounded-xl border border-zinc-200 p-4">
-          <legend className="px-1 text-sm font-semibold">Puntos de IA (MakeDrop Landing)</legend>
+          <legend className="px-1 text-sm font-semibold">Puntos de IA (MakeDrop Landing y Estudio de creativos)</legend>
           <p className="text-xs text-zinc-500">
             Cada alumno tiene una bolsa de puntos al mes que se recarga el día 1. Cada acción con IA descuenta puntos. Puedes darle a cada alumno sus propios puntos desde su ficha en Miembros. Tú y los coaches no gastan puntos.
           </p>
@@ -124,6 +124,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <label className="label" htmlFor="points_redo">Rehacer una foto cuesta</label>
               <input id="points_redo" name="points_redo" type="number" min={0} defaultValue={settings.points_redo} className="input" />
               <p className="hint">Gasto en Gemini: ~COP 140 (económico) o 240 (Nano Banana 2).</p>
+            </div>
+            <div>
+              <label className="label" htmlFor="points_creativos">Paquete de creativos cuesta</label>
+              <input id="points_creativos" name="points_creativos" type="number" min={0} defaultValue={settings.points_creativos} className="input" />
+              <p className="hint">Solo texto: ángulos, prompts y guion. Gasto en Gemini: ~COP 40. Las imágenes las hace el alumno con sus créditos de Google.</p>
             </div>
           </div>
           <div>

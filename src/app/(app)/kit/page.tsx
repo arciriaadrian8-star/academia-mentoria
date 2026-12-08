@@ -6,6 +6,7 @@ import {
   LayoutTemplate,
   LayoutGrid,
   LineChart,
+  Megaphone,
   MessageCircle,
   Route,
   ScanSearch,
@@ -46,6 +47,14 @@ const TOOLS: { href: string; title: string; text: string; icon: typeof Wand2; ta
     text: "Pega tus métricas de Meta o TikTok y te digo si escalar, optimizar o apagar, y qué hacer paso a paso.",
     icon: BarChart3,
     tag: "Anuncios",
+  },
+  {
+    href: "/kit/creativos",
+    kitOnly: true,
+    title: "Estudio de creativos",
+    text: "La IA te arma ángulos, imágenes y video para tus anuncios. Tú los generas gratis con tu cuenta de Google en 2 clics.",
+    icon: Megaphone,
+    tag: "Nuevo",
   },
   {
     href: "/kit/prompts",

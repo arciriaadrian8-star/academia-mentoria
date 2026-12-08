@@ -185,7 +185,9 @@ export function CampaignAnalyzer() {
             </ol>
             <p className="mt-4 text-xs text-zinc-500">
               ¿Necesitas creativos nuevos? Usa el <Link href="/kit/creativos" className="font-semibold text-brand hover:underline">Estudio de creativos</Link>. ¿Dudas del producto? Pásalo por el{" "}
-              <Link href="/kit/producto" className="font-semibold text-brand hover:underline">Evaluador de producto</Link>.
+              <Link href="/kit/producto" className="font-semibold text-brand hover:underline">Evaluador de producto</Link>. ¿Vas a probar otro producto? Calcula tu{" "}
+              <Link href="/calculadoras?tab=testeo" className="font-semibold text-brand hover:underline">presupuesto de testeo</Link> o sube el ticket con{" "}
+              <Link href="/calculadoras?tab=ofertas" className="font-semibold text-brand hover:underline">combos de 2 y 3</Link>.
             </p>
           </section>
 

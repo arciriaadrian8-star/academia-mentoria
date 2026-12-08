@@ -68,7 +68,18 @@ function Step({ n, title, children, hint }: { n: number; title: string; children
   );
 }
 
-export function LandingForm({ userId, points, costs }: { userId: string; points: PointsBalance; costs: { completa: number; text: number } }) {
+export function LandingForm({
+  userId,
+  points,
+  costs,
+  initialProduct,
+}: {
+  userId: string;
+  points: PointsBalance;
+  costs: { completa: number; text: number };
+  /** Viene del Evaluador de producto (?producto=). */
+  initialProduct?: string;
+}) {
   const [state, action, pending] = useActionState<LandingState, FormData>(createLanding, null);
   const [mode, setMode] = useState<LandingMode>("completa");
   const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([]);
@@ -79,7 +90,7 @@ export function LandingForm({ userId, points, costs }: { userId: string; points:
   const [color, setColor] = useState<string>(DEFAULT_COLOR);
   const [fromPhoto, setFromPhoto] = useState<string | null>(null);
   const [colorTouched, setColorTouched] = useState(false);
-  const [productName, setProductName] = useState("");
+  const [productName, setProductName] = useState(initialProduct ?? "");
   const [country, setCountry] = useState("Colombia");
 
   useEffect(() => {

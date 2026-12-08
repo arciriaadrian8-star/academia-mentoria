@@ -7,9 +7,10 @@ Alcance: solo las herramientas del Kit COD que reciben los estudiantes. No se to
 | # | Mejora | Rama / PR | Estado |
 |---|--------|-----------|--------|
 | 1 | Guion IA estable: sin análisis colgados, errores claros, «Reintentar», cupo justo | `claude/guion-ia-estable` (PR #2) | Listo para revisar |
-| 2 | Estudio de creativos: la IA escribe ángulos, prompts de imagen y video y textos; el alumno produce gratis con su cuenta de Google | `claude/estudio-creativos` | Listo para revisar |
-| 3 | Conectar agentes: landing → creativos (hecho); evaluador → landing; creativos → campañas | — | En curso |
-| 4 | Kit COD guiado y más premium: camino por pasos con avance real y saldo de puntos | — | Pendiente |
+| 2 | Estudio de creativos: la IA escribe ángulos, prompts de imagen y video y textos; el alumno produce gratis con su cuenta de Google | `claude/estudio-creativos` (PR #3) | Listo para revisar |
+| 3 | Conectar agentes: evaluador → landing / creativos, landing → creativos, creativos → campañas | `claude/kit-guiado` | Listo para revisar |
+| 4 | Kit COD guiado y más premium: camino de 4 pasos con avance real y saldo de puntos | `claude/kit-guiado` | Listo para revisar |
+| 6 | Siguiente: pulir el diseño de Calculadoras, Campañas y WhatsApp; Analizador de campañas que lea los creativos | — | Pendiente |
 | 5 | Radar de productos (tipo DropKiller) | — | Solo con una fuente de datos real |
 
 ## Cómo publicar cada PR

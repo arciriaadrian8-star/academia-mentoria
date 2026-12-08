@@ -7,8 +7,8 @@ import { timeAgo } from "@/lib/utils";
 import { EmptyState, PageHeader } from "@/components/PageHeader";
 import { CreativesForm, type CreativesPrefill } from "./CreativesForm";
 
-export default async function CreativesPage({ searchParams }: { searchParams: Promise<{ landing?: string }> }) {
-  const { landing } = await searchParams;
+export default async function CreativesPage({ searchParams }: { searchParams: Promise<{ landing?: string; producto?: string }> }) {
+  const { landing, producto } = await searchParams;
   const { supabase, user } = await requireKit();
   await supabase.rpc("ai_creatives_housekeeping");
   const [settings, points, list] = await Promise.all([
@@ -19,7 +19,7 @@ export default async function CreativesPage({ searchParams }: { searchParams: Pr
   const rows = (list.data ?? []) as { id: string; product: string; status: string; result: CreativesResult | null; done: Record<string, boolean>; created_at: string }[];
 
   // Conectado con MakeDrop Landing: si viene de una landing, se llenan los datos solos.
-  let prefill: CreativesPrefill = {};
+  let prefill: CreativesPrefill = producto ? { product: producto.slice(0, 120) } : {};
   if (landing && /^[0-9a-f-]{36}$/i.test(landing)) {
     const { data: l } = await supabase
       .from("ai_landings")

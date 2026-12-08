@@ -1,6 +1,9 @@
 import Link from "next/link";
 import {
+  ArrowRight,
   BarChart3,
+  CheckCircle2,
+  Coins,
   Calculator,
   ClipboardCheck,
   LayoutTemplate,
@@ -16,10 +19,10 @@ import {
 } from "lucide-react";
 import { requireKit } from "@/lib/auth";
 import { formatAccessDate } from "@/lib/accessCodes";
-import { LANDING_TOOL_NAME } from "@/lib/landing";
+import { progressOf, type CreativesResult } from "@/lib/creatives";
+import { getPointsBalance, LANDING_TOOL_NAME } from "@/lib/landing";
 import { ROADMAP_KEYS } from "@/lib/roadmap";
 import { FormMessage } from "@/components/FormMessage";
-import { PageHeader } from "@/components/PageHeader";
 import { RenewForm } from "@/app/kit-acceso/RenewForm";
 
 /** Las herramientas con `kitOnly` son las que ven las cuentas «Solo Kit» (acceso con código). */
@@ -125,25 +128,183 @@ const TOOLS: { href: string; title: string; text: string; icon: typeof Wand2; ta
   },
 ];
 
+type StepStatus = "listo" | "actual" | "pendiente";
+type Step = {
+  n: number;
+  title: string;
+  text: string;
+  icon: typeof Wand2;
+  status: StepStatus;
+  detail?: string;
+  progress?: number;
+  primary: { href: string; label: string };
+  secondary?: { href: string; label: string };
+};
+
+const STATUS_STYLE: Record<StepStatus, { chip: string; label: string }> = {
+  listo: { chip: "bg-emerald-50 text-emerald-700", label: "Listo" },
+  actual: { chip: "bg-brand text-white", label: "Tu siguiente paso" },
+  pendiente: { chip: "bg-zinc-100 text-zinc-500", label: "Pendiente" },
+};
+
 export default async function KitPage({ searchParams }: { searchParams: Promise<{ bienvenido?: string; renovado?: string }> }) {
   const { bienvenido, renovado } = await searchParams;
   const { supabase, user, profile, isKitOnly } = await requireKit();
   const tools = isKitOnly ? TOOLS.filter((t) => t.kitOnly) : TOOLS;
-  let progress = 0;
-  if (!isKitOnly) {
-    const { count } = await supabase.from("roadmap_progress").select("task_key", { count: "exact", head: true }).eq("user_id", user.id);
-    progress = Math.round(((count ?? 0) / ROADMAP_KEYS.length) * 100);
-  }
+
+  const [points, landings, creatives, scripts, roadmap] = await Promise.all([
+    getPointsBalance(supabase, user.id),
+    supabase.from("ai_landings").select("id, product", { count: "exact" }).eq("user_id", user.id).eq("status", "listo").order("created_at", { ascending: false }).limit(1),
+    supabase.from("ai_creatives").select("id, product, result, done", { count: "exact" }).eq("user_id", user.id).eq("status", "listo").order("created_at", { ascending: false }).limit(1),
+    supabase.from("ai_scripts").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "listo"),
+    isKitOnly ? Promise.resolve({ count: 0 }) : supabase.from("roadmap_progress").select("task_key", { count: "exact", head: true }).eq("user_id", user.id),
+  ]);
+  const progress = Math.round(((roadmap.count ?? 0) / ROADMAP_KEYS.length) * 100);
+
+  const lastLanding = landings.data?.[0] as { id: string; product: string } | undefined;
+  const lastCreatives = creatives.data?.[0] as { id: string; product: string; result: CreativesResult | null; done: Record<string, boolean> } | undefined;
+  const nLandings = landings.count ?? 0;
+  const nCreatives = creatives.error ? 0 : (creatives.count ?? 0);
+  const nScripts = scripts.count ?? 0;
+  const creativeProgress = progressOf(lastCreatives?.result, lastCreatives?.done);
+
+  const done = [nLandings > 0 || nCreatives > 0, nLandings > 0, nCreatives > 0 && creativeProgress.done > 0, nCreatives > 0 && creativeProgress.pct >= 50];
+  const current = done.findIndex((d) => !d);
+  const status = (i: number): StepStatus => (done[i] ? "listo" : i === current ? "actual" : "pendiente");
+
+  const steps: Step[] = [
+    {
+      n: 1,
+      title: "Elige un producto ganador",
+      text: "Pásalo por las 12 preguntas antes de invertir: gancho, dolor, margen y logística.",
+      icon: ScanSearch,
+      status: status(0),
+      primary: { href: "/kit/producto", label: "Evaluar producto" },
+      secondary: { href: "/calculadoras", label: "Calcular números" },
+    },
+    {
+      n: 2,
+      title: "Crea tu landing",
+      text: "Sube la foto y tu oferta: la IA te arma la página completa para Shopify.",
+      icon: LayoutTemplate,
+      status: status(1),
+      detail: nLandings ? `${nLandings} landing${nLandings === 1 ? "" : "s"} lista${nLandings === 1 ? "" : "s"}${lastLanding ? ` · última: ${lastLanding.product}` : ""}` : undefined,
+      primary: nLandings && lastLanding ? { href: `/kit/landing/${lastLanding.id}`, label: "Ver mi última landing" } : { href: "/kit/landing", label: "Crear mi landing" },
+      secondary: nLandings ? { href: "/kit/landing", label: "Crear otra" } : undefined,
+    },
+    {
+      n: 3,
+      title: "Crea tus anuncios",
+      text: "Ángulos, imágenes y video listos para hacer gratis con tu cuenta de Google.",
+      icon: Megaphone,
+      status: status(2),
+      detail: lastCreatives ? `${lastCreatives.product}: ${creativeProgress.done} de ${creativeProgress.total} creativos listos` : undefined,
+      progress: lastCreatives ? creativeProgress.pct : undefined,
+      primary: lastCreatives
+        ? { href: `/kit/creativos/${lastCreatives.id}`, label: "Seguir con mis creativos" }
+        : { href: lastLanding ? `/kit/creativos?landing=${lastLanding.id}` : "/kit/creativos", label: "Crear mis creativos" },
+      secondary: { href: "/kit/video-ia", label: nScripts ? `Guion IA (${nScripts})` : "Guion desde un video ganador" },
+    },
+    {
+      n: 4,
+      title: "Lanza, mide y optimiza",
+      text: "Pega tus métricas y te digo si escalar, optimizar o apagar. Confirma pedidos por WhatsApp.",
+      icon: BarChart3,
+      status: status(3),
+      primary: { href: "/kit/campanas", label: "Analizar campañas" },
+      secondary: { href: "/kit/whatsapp", label: "Mensajes de WhatsApp" },
+    },
+  ];
+  const completed = done.filter(Boolean).length;
+  const firstName = (profile.full_name || "").trim().split(/\s+/)[0];
+  const pointsPct = points.allowance ? Math.round(((points.balance ?? 0) / points.allowance) * 100) : 100;
 
   return (
     <>
-      <PageHeader title="Kit COD" description="Todas las herramientas para vender en contra entrega en cualquier país de LATAM, en un solo lugar." />
-
       {(bienvenido || renovado) && (
         <div className="mb-6">
           <FormMessage success={bienvenido ? "¡Listo! Tu acceso al Kit COD está activo." : "¡Código activado! Tu acceso se renovó."} />
         </div>
       )}
+
+      <section className="card mb-6 overflow-hidden">
+        <div className="bg-gradient-to-br from-brand/15 via-brand/5 to-white p-5 sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold tracking-wide text-brand uppercase">Kit COD · MakeDrop IA</p>
+              <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{firstName ? `Hola, ${firstName}` : "Tu Kit COD"}</h1>
+              <p className="mt-1 max-w-xl text-sm text-zinc-600">
+                Sigue el camino: de elegir el producto a lanzar tus anuncios. Vas en <strong className="text-zinc-900">{completed} de {steps.length}</strong> pasos.
+              </p>
+            </div>
+            <div className="w-full rounded-xl border border-zinc-200 bg-white/80 p-3 sm:w-64">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-500">
+                <Coins className="size-3.5 text-amber-500" /> PUNTOS DE IA
+              </p>
+              {points.balance === null ? (
+                <p className="mt-1 text-lg font-bold">Sin límite</p>
+              ) : (
+                <>
+                  <p className="mt-1 text-lg font-bold tabular-nums">
+                    {points.balance} <span className="text-sm font-normal text-zinc-500">de {points.allowance} este mes</span>
+                  </p>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-100">
+                    <div className="h-full rounded-full bg-amber-400" style={{ width: `${pointsPct}%` }} />
+                  </div>
+                  <p className="mt-1.5 text-xs text-zinc-500">Se recargan el día 1 de cada mes.</p>
+                </>
+              )}
+            </div>
+          </div>
+          <div className="mt-5 flex gap-1.5" aria-hidden>
+            {steps.map((s) => (
+              <span key={s.n} className={`h-1.5 flex-1 rounded-full ${s.status === "listo" ? "bg-brand" : s.status === "actual" ? "bg-brand/40" : "bg-zinc-200"}`} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <ol className="mb-10 space-y-3">
+        {steps.map(({ n, title, text, icon: Icon, status: st, detail, progress: pr, primary, secondary }) => (
+          <li
+            key={n}
+            className={`card flex flex-col gap-4 p-5 sm:flex-row sm:items-center ${st === "actual" ? "ring-2 ring-brand/40" : ""}`}
+          >
+            <div className="flex min-w-0 flex-1 items-start gap-4">
+              <span
+                className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${st === "listo" ? "bg-emerald-50 text-emerald-600" : st === "actual" ? "bg-brand text-white" : "bg-zinc-100 text-zinc-400"}`}
+              >
+                {st === "listo" ? <CheckCircle2 className="size-5" /> : <Icon className="size-5" />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-bold">
+                    <span className="text-zinc-400">{n}.</span> {title}
+                  </h2>
+                  <span className={`chip ${STATUS_STYLE[st].chip}`}>{STATUS_STYLE[st].label}</span>
+                </div>
+                <p className="mt-0.5 text-sm text-zinc-600">{text}</p>
+                {detail && <p className="mt-1 text-xs font-medium text-zinc-500">{detail}</p>}
+                {pr !== undefined && (
+                  <div className="mt-2 h-1.5 max-w-xs overflow-hidden rounded-full bg-zinc-100">
+                    <div className="h-full rounded-full bg-brand" style={{ width: `${pr}%` }} />
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
+              {secondary && (
+                <Link href={secondary.href} className="btn btn-secondary btn-sm">
+                  {secondary.label}
+                </Link>
+              )}
+              <Link href={primary.href} className={`btn btn-sm ${st === "actual" ? "btn-primary" : "btn-secondary"}`}>
+                {primary.label} <ArrowRight className="size-3.5" />
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ol>
 
       {isKitOnly ? (
         <section className="card mb-6 flex flex-wrap items-center gap-4 p-5">
@@ -173,17 +334,20 @@ export default async function KitPage({ searchParams }: { searchParams: Promise<
         </Link>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <h2 className="mb-3 text-lg font-bold">Todas las herramientas</h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {tools.map(({ href, title, text, icon: Icon, tag }) => (
-          <Link key={href} href={href} className="card flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-md">
-            <div className="flex items-center justify-between">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                <Icon className="size-5" />
-              </span>
-              <span className="chip bg-zinc-100 text-zinc-600">{tag}</span>
+          <Link key={href} href={href} className="card group flex gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+              <Icon className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h3 className="truncate font-semibold group-hover:text-brand">{title}</h3>
+                <span className="chip shrink-0 bg-zinc-100 text-zinc-600">{tag}</span>
+              </div>
+              <p className="mt-0.5 line-clamp-2 text-sm text-zinc-600">{text}</p>
             </div>
-            <h2 className="mt-3 font-bold">{title}</h2>
-            <p className="mt-1 text-sm text-zinc-600">{text}</p>
           </Link>
         ))}
       </div>

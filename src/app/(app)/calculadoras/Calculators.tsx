@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, Calculator, PackageCheck, Tag, Wallet } from "lucide-react";
+import { BarChart3, Calculator, PackageCheck, Tag, TrendingUp, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { REAL_PROFIT_DEFAULTS, RealProfit } from "./RealProfit";
 
 const CURRENCIES = [
   { code: "COP", label: "🇨🇴 Peso colombiano (COP)", decimals: 0 },
@@ -19,7 +20,8 @@ type CurrencyCode = (typeof CURRENCIES)[number]["code"];
 type Values = Record<string, string>;
 
 const TABS = [
-  { id: "rentabilidad", label: "Rentabilidad COD", icon: Calculator },
+  { id: "utilidad", label: "Utilidad real", icon: TrendingUp },
+  { id: "rentabilidad", label: "Antes de lanzar", icon: Calculator },
   { id: "precio", label: "Precio ideal", icon: Tag },
   { id: "anuncios", label: "Métricas de anuncios", icon: BarChart3 },
   { id: "logistica", label: "Efectividad logística", icon: PackageCheck },
@@ -28,6 +30,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 const DEFAULTS: Record<TabId, Values> = {
+  utilidad: REAL_PROFIT_DEFAULTS,
   rentabilidad: { price: "89900", cost: "25000", ship: "15000", returnShip: "15000", fee: "0", other: "0", cpa: "18000", delivery: "70", daily: "20" },
   precio: { cost: "25000", ship: "15000", returnShip: "15000", fee: "0", other: "0", cpa: "18000", delivery: "70", margin: "20" },
   anuncios: { spend: "300000", impressions: "60000", clicks: "1200", orders: "20", revenue: "1798000", maxCpa: "" },
@@ -47,7 +50,7 @@ function load(): { currency: CurrencyCode; values: Record<TabId, Values> } | nul
 }
 
 export function Calculators() {
-  const [tab, setTab] = useState<TabId>("rentabilidad");
+  const [tab, setTab] = useState<TabId>("utilidad");
   const [currency, setCurrency] = useState<CurrencyCode>("COP");
   const [values, setValues] = useState<Record<TabId, Values>>(DEFAULTS);
   const [loaded, setLoaded] = useState(false);
@@ -56,7 +59,7 @@ export function Calculators() {
     const saved = load();
     if (saved) {
       setCurrency(saved.currency ?? "COP");
-      setValues({ ...DEFAULTS, ...saved.values, flujo: { ...DEFAULTS.flujo, ...(saved.values?.flujo ?? {}) } });
+      setValues({ ...DEFAULTS, ...saved.values, flujo: { ...DEFAULTS.flujo, ...(saved.values?.flujo ?? {}) }, utilidad: { ...DEFAULTS.utilidad, ...(saved.values?.utilidad ?? {}) } });
     }
     setLoaded(true);
   }, []);
@@ -105,6 +108,7 @@ export function Calculators() {
         </select>
       </div>
 
+      {tab === "utilidad" && <RealProfit v={current} set={set} money={money} />}
       {tab === "rentabilidad" && <Profitability v={current} set={set} money={money} />}
       {tab === "precio" && <PriceFinder v={current} set={set} money={money} decimals={meta.decimals} />}
       {tab === "anuncios" && <AdMetrics v={current} set={set} money={money} />}

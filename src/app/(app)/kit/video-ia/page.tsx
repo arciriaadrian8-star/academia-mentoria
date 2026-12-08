@@ -1,15 +1,19 @@
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Clock, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, RotateCcw, XCircle } from "lucide-react";
 import { requireKit } from "@/lib/auth";
 import { timeAgo } from "@/lib/utils";
 import { EmptyState, PageHeader } from "@/components/PageHeader";
+import { SubmitButton } from "@/components/SubmitButton";
+import { retryScript } from "./actions";
+import { canRetry, guionHousekeeping } from "./housekeeping";
 import { VideoScriptForm } from "./VideoScriptForm";
 
 export default async function VideoAIPage() {
   const { supabase, user } = await requireKit();
+  await guionHousekeeping(supabase);
   const { data } = await supabase
     .from("ai_scripts")
-    .select("id, product, format, status, created_at")
+    .select("id, product, format, status, error, video_path, result->_stage, result->_retry, result->_attempts, created_at")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(30);
@@ -33,22 +37,45 @@ export default async function VideoAIPage() {
               Busca un anuncio ganador en la Biblioteca de anuncios o en DropKiller, descárgalo y súbelo aquí.
             </EmptyState>
           ) : (
-            rows.map((r) => (
-              <Link key={r.id} href={`/kit/video-ia/${r.id}`} className="card flex items-center gap-3 p-4 transition hover:shadow-md">
-                {r.status === "listo" ? (
-                  <CheckCircle2 className="size-5 text-emerald-600" />
-                ) : r.status === "error" ? (
-                  <XCircle className="size-5 text-red-600" />
-                ) : (
-                  <Clock className="size-5 animate-pulse text-amber-600" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{r.product}</p>
-                  <p className="text-xs text-zinc-500">{timeAgo(r.created_at)}</p>
+            rows.map((r) => {
+              const result = { _retry: r._retry, _attempts: r._attempts };
+              const retry = canRetry({ ...r, result });
+              return (
+                <div key={r.id} className="card p-4 transition hover:shadow-md">
+                  <Link href={`/kit/video-ia/${r.id}`} className="flex items-center gap-3">
+                    {r.status === "listo" ? (
+                      <CheckCircle2 className="size-5 shrink-0 text-emerald-600" />
+                    ) : r.status === "error" ? (
+                      <XCircle className="size-5 shrink-0 text-red-600" />
+                    ) : (
+                      <Clock className="size-5 shrink-0 animate-pulse text-amber-600" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{r.product}</p>
+                      <p className="text-xs text-zinc-500">{timeAgo(r.created_at)}</p>
+                    </div>
+                    <span
+                      className={`chip ${r.status === "listo" ? "bg-emerald-50 text-emerald-700" : r.status === "error" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}
+                    >
+                      {r.status === "procesando" ? "Analizando…" : r.status === "error" ? "No se pudo" : "Listo"}
+                    </span>
+                  </Link>
+                  {r.status === "error" && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-2 pl-8">
+                      <p className="min-w-0 flex-1 text-xs text-zinc-600">{r.error || "Algo falló al analizar el video."}</p>
+                      {retry && (
+                        <form action={retryScript}>
+                          <input type="hidden" name="id" value={r.id} />
+                          <SubmitButton className="btn-secondary btn-sm" pendingText="Reintentando...">
+                            <RotateCcw className="size-3.5" /> Reintentar
+                          </SubmitButton>
+                        </form>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <span className="text-xs text-zinc-500">{r.status === "procesando" ? "Analizando…" : r.status === "error" ? "Error" : "Listo"}</span>
-              </Link>
-            ))
+              );
+            })
           )}
         </div>
       </div>

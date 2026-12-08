@@ -7,6 +7,10 @@ type Values = Record<string, string>;
 
 export const REAL_PROFIT_DEFAULTS: Values = {
   period: "semana",
+  mode: "pct",
+  cancelledN: "6",
+  deliveredN: "25",
+  returnedN: "8",
   spend: "600000",
   generated: "40",
   cancel: "15",
@@ -39,14 +43,32 @@ const units = (x: number) => (Number.isFinite(x) ? (Math.round(x * 10) / 10).toL
 export function computeRealProfit(v: Values, override: Partial<{ cancel: number; delivery: number; spend: number }> = {}) {
   const spend = override.spend ?? n(v, "spend");
   const generated = n(v, "generated");
-  const cancelRate = override.cancel ?? clampPct(n(v, "cancel"));
-  const deliveryRate = override.delivery ?? clampPct(n(v, "delivery"));
   const price = n(v, "price");
+  // Modo «número de pedidos»: cifras exactas; los que no están entregados ni devueltos siguen en camino o en novedad.
+  const byCount = v.mode === "num" && override.cancel === undefined && override.delivery === undefined;
 
-  const cancelled = generated * cancelRate;
-  const shipped = generated - cancelled;
-  const delivered = shipped * deliveryRate;
-  const returned = shipped - delivered;
+  let cancelled: number, shipped: number, delivered: number, returned: number, pending: number, cancelRate: number, deliveryRate: number;
+  if (byCount) {
+    cancelled = Math.min(n(v, "cancelledN"), generated);
+    shipped = generated - cancelled;
+    delivered = Math.min(n(v, "deliveredN"), shipped);
+    returned = Math.min(n(v, "returnedN"), shipped - delivered);
+    pending = shipped - delivered - returned;
+    cancelRate = generated > 0 ? cancelled / generated : 0;
+    // Efectividad sobre los pedidos que ya terminaron (entregados + devueltos).
+    deliveryRate = delivered + returned > 0 ? delivered / (delivered + returned) : 0;
+  } else {
+    const derived = v.mode === "num" ? computeRealProfit(v) : null;
+    cancelRate = override.cancel ?? derived?.cancelRate ?? clampPct(n(v, "cancel"));
+    deliveryRate = override.delivery ?? derived?.deliveryRate ?? clampPct(n(v, "delivery"));
+    cancelled = generated * cancelRate;
+    shipped = generated - cancelled;
+    delivered = shipped * deliveryRate;
+    returned = shipped - delivered;
+    pending = 0;
+  }
+  // Para avisar si los números no cuadran (más cancelados + entregados + devueltos que pedidos).
+  const overCount = v.mode === "num" && n(v, "cancelledN") + n(v, "deliveredN") + n(v, "returnedN") > generated;
 
   const revenue = delivered * price;
   const productCost = delivered * n(v, "cost");
@@ -69,6 +91,9 @@ export function computeRealProfit(v: Values, override: Partial<{ cancel: number;
     shipped,
     delivered,
     returned,
+    pending,
+    overCount,
+    byCount,
     revenue,
     productCost,
     shipping,
@@ -96,10 +121,19 @@ export function RealProfit({ v, set, money }: { v: Values; set: (k: string, valu
   const r = computeRealProfit(v);
   const period = PERIODS.find((p) => p.id === v.period) ?? PERIODS[1];
   const tone: Tone = r.profit > 0 ? "good" : "bad";
+  // Pedidos en camino: aún no suman ni restan. Proyección si terminan con la misma efectividad.
+  const pendingProfit =
+    r.pending > 0
+      ? r.profit +
+        r.pending * r.deliveryRate * (n(v, "price") * (1 - n(v, "fee") / 100) - n(v, "cost") - n(v, "ship")) -
+        r.pending * (1 - r.deliveryRate) * n(v, "returnCost")
+      : r.profit;
 
   // Qué pasaría si mejoras la logística (mismo gasto en anuncios y mismos pedidos).
-  const betterDelivery = computeRealProfit(v, { delivery: Math.min(r.deliveryRate + 0.05, 1) });
-  const lessCancel = computeRealProfit(v, { cancel: Math.max(r.cancelRate - 0.05, 0) });
+  // Base comparable: con números exactos, los pedidos en camino se reparten con la efectividad actual.
+  const base = computeRealProfit(v, { cancel: r.cancelRate, delivery: r.deliveryRate });
+  const betterDelivery = computeRealProfit(v, { cancel: r.cancelRate, delivery: Math.min(r.deliveryRate + 0.05, 1) });
+  const lessCancel = computeRealProfit(v, { cancel: Math.max(r.cancelRate - 0.05, 0), delivery: r.deliveryRate });
 
   const diagnosis: { tone: Tone; text: string }[] = [];
   if (r.generated > 0) {
@@ -144,9 +178,43 @@ export function RealProfit({ v, set, money }: { v: Values; set: (k: string, valu
           <div className="grid gap-3 sm:grid-cols-2">
             <NumField v={v} set={set} k="spend" label="Gasto en publicidad" hint="Total de Meta + TikTok" />
             <NumField v={v} set={set} k="generated" label="Pedidos generados" hint="Los que entraron a tu tienda" />
-            <NumField v={v} set={set} k="cancel" label="Cancelados" suffix="%" hint="No confirmados o cancelados antes de despachar" />
-            <NumField v={v} set={set} k="delivery" label="Entregados" suffix="%" hint="De los despachados, cuántos se entregan" />
           </div>
+          <div className="flex rounded-lg bg-zinc-100 p-1 text-sm" role="tablist" aria-label="Cómo quieres poner tus pedidos">
+            {[
+              ["pct", "En porcentaje"],
+              ["num", "En número de pedidos"],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={(v.mode ?? "pct") === id}
+                onClick={() => set("mode", id)}
+                className={cn("flex-1 rounded-md px-3 py-1.5 font-medium", (v.mode ?? "pct") === id ? "bg-white shadow-sm" : "text-zinc-500 hover:text-zinc-900")}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {v.mode === "num" ? (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <NumField v={v} set={set} k="cancelledN" label="Cancelados" hint="Antes de despachar" />
+              <NumField v={v} set={set} k="deliveredN" label="Entregados" hint="Pagados al recibir" />
+              <NumField v={v} set={set} k="returnedN" label="Devueltos" hint="No los recibieron" />
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <NumField v={v} set={set} k="cancel" label="Cancelados" suffix="%" hint="No confirmados o cancelados antes de despachar" />
+              <NumField v={v} set={set} k="delivery" label="Entregados" suffix="%" hint="De los despachados, cuántos se entregan" />
+            </div>
+          )}
+          {v.mode === "num" && (
+            <p className={cn("rounded-lg p-2.5 text-xs", r.overCount ? "bg-red-50 text-red-800" : "bg-zinc-50 text-zinc-600")}>
+              {r.overCount
+                ? "Los cancelados, entregados y devueltos suman más que tus pedidos generados. Revisa las cifras."
+                : `Cancelados ${pct(r.cancelRate)} · entregados ${pct(r.deliveryRate)} de los que ya terminaron${r.pending > 0 ? ` · ${units(r.pending)} ${r.pending === 1 ? "sigue" : "siguen"} en camino o en novedad` : ""}.`}
+            </p>
+          )}
         </fieldset>
 
         <fieldset className="space-y-3">
@@ -175,6 +243,12 @@ export function RealProfit({ v, set, money }: { v: Values; set: (k: string, valu
               </>
             )}
           </p>
+          {r.pending > 0 && (
+            <p className="mt-2 rounded-lg bg-white/70 p-2.5 text-sm text-zinc-700">
+              Tienes <strong>{units(r.pending)} {r.pending === 1 ? "pedido" : "pedidos"} en camino o en novedad</strong> que aún no {r.pending === 1 ? "cuenta" : "cuentan"}. Si se entregan al {pct(r.deliveryRate, 0)} como los demás, tu
+              utilidad quedaría en <strong>{money(pendingProfit)}</strong>.
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
@@ -188,12 +262,13 @@ export function RealProfit({ v, set, money }: { v: Values; set: (k: string, valu
 
         <section className="card p-5">
           <h3 className="font-semibold">El embudo de tus pedidos</h3>
-          <div className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+          <div className={cn("mt-3 grid grid-cols-2 gap-2 text-center", r.pending > 0 ? "sm:grid-cols-5" : "sm:grid-cols-4")}>
             {[
               ["Generados", r.generated, "bg-zinc-100 text-zinc-800"],
               ["Despachados", r.shipped, "bg-brand/10 text-brand"],
               ["Entregados", r.delivered, "bg-emerald-50 text-emerald-700"],
               ["Devueltos", r.returned, "bg-red-50 text-red-700"],
+              ...(r.pending > 0 ? [["En camino o novedad", r.pending, "bg-amber-50 text-amber-800"]] : []),
             ].map(([label, value, cls]) => (
               <div key={label as string} className={cn("rounded-xl p-3", cls as string)}>
                 <p className="text-xl font-bold tabular-nums">{units(value as number)}</p>
@@ -231,13 +306,13 @@ export function RealProfit({ v, set, money }: { v: Values; set: (k: string, valu
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <Stat
                 label={`Entregando ${pct(betterDelivery.deliveryRate, 0)} en vez de ${pct(r.deliveryRate, 0)}`}
-                value={`+${money(betterDelivery.profit - r.profit)}`}
+                value={`+${money(betterDelivery.profit - base.profit)}`}
                 tone="good"
                 note={`Ganarías ${money(betterDelivery.profit)}`}
               />
               <Stat
                 label={`Cancelando ${pct(lessCancel.cancelRate, 0)} en vez de ${pct(r.cancelRate, 0)}`}
-                value={`+${money(lessCancel.profit - r.profit)}`}
+                value={`+${money(lessCancel.profit - base.profit)}`}
                 tone="good"
                 note={`Ganarías ${money(lessCancel.profit)}`}
               />

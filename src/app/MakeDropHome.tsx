@@ -26,6 +26,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import { signOut } from "./actions";
 import { MAKEDROP, SUCCESS_CASES, whatsappLink } from "@/lib/makedrop";
 
 /** Colores de MakeDrop IA (los del logo): azul marino, azul y blanco. */
@@ -111,7 +112,7 @@ function SectionTitle({ kicker, title, text }: { kicker: string; title: string; 
   );
 }
 
-export function MakeDropHome({ logo }: { logo?: string | null }) {
+export function MakeDropHome({ logo, signedIn = false }: { logo?: string | null; signedIn?: boolean }) {
   const logoSrc = logo || MAKEDROP.logo;
   const wa = whatsappLink(MAKEDROP.whatsapp, "Hola, quiero saber más de MakeDrop IA");
   return (
@@ -147,12 +148,25 @@ export function MakeDropHome({ logo }: { logo?: string | null }) {
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/login" className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:block">
-              Iniciar sesión
-            </Link>
-            <Link href="/registro" className="rounded-lg px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:brightness-110" style={{ background: BLUE }}>
-              Crear cuenta
-            </Link>
+            {signedIn ? (
+              <>
+                <form action={signOut}>
+                  <button className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:block">Cerrar sesión</button>
+                </form>
+                <Link href="/pendiente" className="rounded-lg px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:brightness-110" style={{ background: BLUE }}>
+                  Activar mi acceso
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:block">
+                  Iniciar sesión
+                </Link>
+                <Link href="/registro" className="rounded-lg px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:brightness-110" style={{ background: BLUE }}>
+                  Crear cuenta
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </nav>

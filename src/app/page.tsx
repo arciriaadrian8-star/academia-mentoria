@@ -9,9 +9,13 @@ export const metadata: Metadata = {
     "Sube la foto de tu producto y tu oferta: MakeDrop IA te arma título, descripción, preguntas frecuentes e imágenes vendedoras listas para Shopify. Hecho para contra entrega en Latinoamérica.",
 };
 
-/** Portada: quien ya inició sesión entra a la academia; los visitantes ven la página de MakeDrop IA. */
-export default async function Home() {
-  const [{ user }, settings] = await Promise.all([getSession(), getSettings()]);
-  if (user) redirect("/inicio");
-  return <MakeDropHome logo={settings.logo_url} />;
+/** Portada: quien tiene acceso entra a la academia; los demás ven la página de MakeDrop IA. */
+export default async function Home({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
+  const { ver } = await searchParams;
+  const [{ user, profile }, settings] = await Promise.all([getSession(), getSettings()]);
+  // Con acceso activo entra a su panel; sin acceso puede ver la página normal (y desde ahí activar o salir).
+  if (user && profile?.active) redirect("/inicio");
+  // Sin acceso: al iniciar sesión va a sus opciones; con «?ver=1» puede ver la página normal.
+  if (user && ver !== "1") redirect("/pendiente");
+  return <MakeDropHome logo={settings.logo_url} signedIn={Boolean(user)} />;
 }

@@ -12,7 +12,7 @@ const BG = "#070B1A";
 const CARD = "#0E1530";
 const BLUE = "#2563EB";
 
-/** Precio normal del plan mensual (USD). Los demás planes valen lo mismo por mes: el descuento se aplica con código en Whop. */
+/** Precio normal del plan mensual (USD): los precios tachados son este valor por la cantidad de meses. */
 const MONTHLY = 47;
 
 /**
@@ -25,6 +25,7 @@ const PLANS = [
     name: "Mensual",
     pitch: "Para empezar y probar el método mes a mes.",
     months: 1,
+    price: 29,
     period: "/ mes",
     billed: "Facturado mensual",
     badge: null as null | { text: string; className: string },
@@ -36,6 +37,7 @@ const PLANS = [
     name: "Trimestral",
     pitch: "El tiempo justo para lanzar tus primeros productos con acompañamiento.",
     months: 3,
+    price: 59,
     period: "/ 3 meses",
     billed: "Facturado cada 3 meses",
     badge: { text: "🔥 Más popular", className: "bg-[#0B1022] text-white border border-white/15" },
@@ -47,6 +49,7 @@ const PLANS = [
     name: "Anual",
     pitch: "Para ir en serio todo el año, con beneficios exclusivos.",
     months: 12,
+    price: 159,
     period: "/ año",
     billed: "Facturado anual",
     badge: { text: "💎 Mejor valor", className: "bg-emerald-500 text-white" },
@@ -218,13 +221,16 @@ export default async function MembershipPage() {
           <h2 className="text-center text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Elige tu plan</h2>
           <p className="mt-2 text-center text-sm text-slate-400">Precios en dólares. Pago seguro con Whop desde cualquier país.</p>
           <div className="mx-auto mt-4 flex max-w-md items-center justify-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-300">
-            <Tag className="size-3.5 shrink-0" /> ¿Tienes un código de descuento? Escríbelo al pagar en Whop.
+            <Tag className="size-3.5 shrink-0" /> ¿Tienes un código? Escríbelo al pagar en Whop y ahorra aún más.
           </div>
 
           <div className="mt-10 grid items-stretch gap-5 md:grid-cols-3">
             {PLANS.map((plan) => {
               const featured = plan.id === "trimestral";
-              const price = MONTHLY * plan.months;
+              const normal = MONTHLY * plan.months;
+              const price = plan.price;
+              const off = Math.round((1 - price / normal) * 100);
+              const monthly = price / plan.months;
               return (
                 <div
                   key={plan.id}
@@ -238,13 +244,20 @@ export default async function MembershipPage() {
                   )}
                   <h3 className="text-xl font-extrabold text-white">{plan.name}</h3>
                   <p className={`mt-1 min-h-10 text-sm ${featured ? "text-blue-100" : "text-slate-400"}`}>{plan.pitch}</p>
-                  <p className="mt-4 flex items-baseline gap-1.5 text-white">
+                  <p className="mt-4 flex flex-wrap items-baseline gap-x-2 text-white">
+                    <span className={`text-xl font-bold line-through ${featured ? "text-blue-200/80" : "text-slate-500"}`}>{usd(normal)}</span>
                     <span className="text-5xl font-extrabold tracking-tight">{usd(price)}</span>
                     <span className={featured ? "text-blue-100" : "text-slate-400"}>{plan.period}</span>
                   </p>
                   <p className={`mt-1 text-sm ${featured ? "text-blue-100" : "text-slate-400"}`}>
-                    <b className="text-white">{usd(MONTHLY)}</b> / mes · {plan.billed}
+                    <b className="text-white">{usd(Math.round(monthly * 100) / 100)}</b> / mes · {plan.billed}
                   </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${featured ? "bg-white text-blue-700" : "bg-emerald-400/15 text-emerald-300"}`}>
+                      {off}% de descuento · ahorras {usd(normal - price)}
+                    </span>
+                    {featured && <span className="rounded-full bg-amber-300 px-2.5 py-0.5 text-xs font-bold text-amber-950">⭐ Recomendado</span>}
+                  </div>
                   {plan.checkout ? (
                     <a
                       href={plan.checkout}

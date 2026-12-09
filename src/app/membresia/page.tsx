@@ -25,7 +25,7 @@ const PLANS = [
     name: "Mensual",
     pitch: "Para empezar y probar el método mes a mes.",
     months: 1,
-    price: 29,
+    price: 47,
     period: "/ mes",
     billed: "Facturado mensual",
     badge: null as null | { text: string; className: string },
@@ -37,7 +37,7 @@ const PLANS = [
     name: "Trimestral",
     pitch: "El tiempo justo para lanzar tus primeros productos con acompañamiento.",
     months: 3,
-    price: 59,
+    price: 113,
     period: "/ 3 meses",
     billed: "Facturado cada 3 meses",
     badge: { text: "🔥 Más popular", className: "bg-[#0B1022] text-white border border-white/15" },
@@ -49,7 +49,7 @@ const PLANS = [
     name: "Anual",
     pitch: "Para ir en serio todo el año, con beneficios exclusivos.",
     months: 12,
-    price: 159,
+    price: 395,
     period: "/ año",
     billed: "Facturado anual",
     badge: { text: "💎 Mejor valor", className: "bg-emerald-500 text-white" },
@@ -245,7 +245,7 @@ export default async function MembershipPage() {
                   <h3 className="text-xl font-extrabold text-white">{plan.name}</h3>
                   <p className={`mt-1 min-h-10 text-sm ${featured ? "text-blue-100" : "text-slate-400"}`}>{plan.pitch}</p>
                   <p className="mt-4 flex flex-wrap items-baseline gap-x-2 text-white">
-                    <span className={`text-xl font-bold line-through ${featured ? "text-blue-200/80" : "text-slate-500"}`}>{usd(normal)}</span>
+                    {off > 0 && <span className={`text-xl font-bold line-through ${featured ? "text-blue-200/80" : "text-slate-500"}`}>{usd(normal)}</span>}
                     <span className="text-5xl font-extrabold tracking-tight">{usd(price)}</span>
                     <span className={featured ? "text-blue-100" : "text-slate-400"}>{plan.period}</span>
                   </p>
@@ -253,9 +253,13 @@ export default async function MembershipPage() {
                     <b className="text-white">{usd(Math.round(monthly * 100) / 100)}</b> / mes · {plan.billed}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${featured ? "bg-white text-blue-700" : "bg-emerald-400/15 text-emerald-300"}`}>
-                      {off}% de descuento · ahorras {usd(normal - price)}
-                    </span>
+                    {off > 0 ? (
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${featured ? "bg-white text-blue-700" : "bg-emerald-400/15 text-emerald-300"}`}>
+                        {off}% de descuento · ahorras {usd(normal - price)}
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold text-slate-300">Precio normal · aplica tu código al pagar</span>
+                    )}
                     {featured && <span className="rounded-full bg-amber-300 px-2.5 py-0.5 text-xs font-bold text-amber-950">⭐ Recomendado</span>}
                   </div>
                   {plan.checkout ? (

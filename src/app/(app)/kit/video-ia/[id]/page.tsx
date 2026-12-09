@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Clapperboard, Lightbulb, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, Clapperboard, Lightbulb, RotateCcw, Search, Trash2 } from "lucide-react";
 import { requireKit } from "@/lib/auth";
 import { VIDEO_FORMATS } from "@/lib/kit";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { CopyButton } from "@/components/CopyButton";
 import { PageHeader } from "@/components/PageHeader";
-import { deleteScript } from "../actions";
+import { SubmitButton } from "@/components/SubmitButton";
+import { deleteScript, retryScript } from "../actions";
+import { canRetry, guionHousekeeping } from "../housekeeping";
 import { AutoRefresh } from "./AutoRefresh";
 
 type Scene = {
@@ -43,9 +45,11 @@ type Result = {
   consejos: string[];
 };
 
-export default async function ScriptPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ScriptPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string }> }) {
   const { id } = await params;
+  const { aviso } = await searchParams;
   const { supabase } = await requireKit();
+  await guionHousekeeping(supabase);
   const { data: row } = await supabase.from("ai_scripts").select("*").eq("id", id).maybeSingle();
   if (!row) notFound();
 
@@ -56,10 +60,11 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
   );
   const format = VIDEO_FORMATS.find((f) => f.id === row.format)?.label ?? row.format;
 
-  const stale = row.status === "procesando" && Date.now() - new Date(row.created_at).getTime() > 6 * 60 * 1000;
+  // Respaldo por si el SQL de upgrade-15 aún no está aplicado (ahí el cierre queda guardado en la base).
+  const stale = row.status === "procesando" && Date.now() - new Date(row.created_at).getTime() > 8 * 60 * 1000;
   if (stale) {
     row.status = "error";
-    row.error = "El análisis tardó demasiado y se canceló. Prueba con un video más corto (15 a 60 segundos) o más liviano.";
+    row.error = "La IA no respondió a tiempo y cancelamos el análisis. Prueba con un video más corto (15 a 60 segundos) o más liviano.";
   }
 
   if (row.status === "procesando") {
@@ -67,7 +72,7 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
       <>
         {back}
         <PageHeader title={row.product} description={`Formato: ${format}`} />
-        <AutoRefresh since={row.created_at} />
+        <AutoRefresh since={row.created_at} stage={row.result?._stage} attempt={row.result?._attempts} />
       </>
     );
   }
@@ -81,15 +86,28 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
     </form>
   );
 
-  if (row.status === "error" || !row.result) {
+  if (row.status === "error" || !row.result?.guion) {
+    const retry = !stale && canRetry(row);
     return (
       <>
         {back}
         <PageHeader title={row.product}>{actions}</PageHeader>
         <div className="card border-l-4 border-l-red-400 p-5">
           <p className="font-semibold">No se pudo generar el guion</p>
-          <p className="mt-1 text-sm text-zinc-600">{row.error || "Error desconocido."}</p>
-          <Link href="/kit/video-ia" className="btn btn-primary mt-4">Intentar con otro video</Link>
+          <p className="mt-1 text-sm text-zinc-600">{row.error || "Algo falló al analizar el video. Prueba de nuevo."}</p>
+          {aviso && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{aviso}</p>}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {retry && (
+              <form action={retryScript}>
+                <input type="hidden" name="id" value={row.id} />
+                <SubmitButton className="btn-primary" pendingText="Reintentando...">
+                  <RotateCcw className="size-4" /> Reintentar con el mismo video
+                </SubmitButton>
+              </form>
+            )}
+            <Link href="/kit/video-ia" className={retry ? "btn btn-secondary" : "btn btn-primary"}>Subir otro video</Link>
+          </div>
+          {retry && <p className="hint mt-2">Reintentar no gasta cupo extra. Guardamos tu video 24 horas.</p>}
         </div>
       </>
     );

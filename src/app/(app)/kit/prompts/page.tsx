@@ -15,6 +15,13 @@ export default async function PromptsPage() {
         title="Generador de prompts y guiones"
         description="Cambia el producto y el ángulo: te armo ganchos, textos, imágenes, página de producto y guiones de video con IA (UGC, esqueleto, historia animada y más)."
       />
+      <Link href="/kit/creativos" className="card mb-3 flex items-center gap-3 border-brand/30 bg-brand/5 p-4 text-sm transition hover:shadow-md">
+        <span className="text-xl">✨</span>
+        <span>
+          <strong>Nuevo: Estudio de creativos.</strong> La IA escribe tus ángulos, prompts de imagen y guion de video a la medida de tu producto, con mejor redacción que estas plantillas.{" "}
+          <span className="font-semibold text-brand">Probarlo →</span>
+        </span>
+      </Link>
       <Link href="/kit/video-ia" className="card mb-6 flex items-center gap-3 border-brand/30 bg-brand/5 p-4 text-sm transition hover:shadow-md">
         <span className="text-xl">🪄</span>
         <span>

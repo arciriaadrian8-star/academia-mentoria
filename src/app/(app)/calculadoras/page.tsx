@@ -8,7 +8,7 @@ export default async function ToolsPage() {
     <>
       <PageHeader
         title="Calculadoras"
-        description="Calculadoras para saber si tu producto es rentable, a qué precio venderlo y qué hacer con tus campañas."
+        description="Mete tus números reales y mira cuánto estás ganando de verdad después de cancelaciones, devoluciones y publicidad. También: precio ideal, métricas y flujo de caja."
       />
       <Calculators />
     </>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Sparkles, Trash2 } from "lucide-react";
 import { getSettings, requireKit } from "@/lib/auth";
 import { createAdminClient, hasAdminKey } from "@/lib/supabase/admin";
 import { getPointsBalance, isLandingMode, LANDING_BUCKET, modeInfo, type LandingResult } from "@/lib/landing";
@@ -99,6 +99,20 @@ export default async function LandingResultPage({ params }: { params: Promise<{ 
       <PageHeader title={(row.result as LandingResult).nombre_marca || row.product} description={`${row.product} · ${modeInfo(row.mode).title}`}>
         {actions}
       </PageHeader>
+      {/* Siguiente paso: los creativos para anunciar esta misma landing (los datos pasan solos). */}
+      <Link
+        href={`/kit/creativos?landing=${row.id}`}
+        className="card mb-6 flex flex-wrap items-center gap-3 border-brand/30 bg-gradient-to-r from-brand/10 to-white p-4 transition hover:shadow-md"
+      >
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+          <Sparkles className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1 text-sm">
+          <strong className="block text-zinc-900">Siguiente paso: crea los anuncios de esta landing</strong>
+          Ángulos, imágenes y video listos para hacer gratis con tu cuenta de Google. Tus datos pasan solos.
+        </span>
+        <span className="btn btn-primary btn-sm">Crear creativos</span>
+      </Link>
       <LandingStudio {...studio} />
     </>
   );

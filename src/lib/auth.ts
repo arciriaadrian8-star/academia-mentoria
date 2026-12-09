@@ -72,6 +72,8 @@ const DEFAULT_SETTINGS: Settings = {
   points_landing: 270,
   points_landing_text: 30,
   points_redo: 80,
+  points_creativos: 20,
+  points_respuestas: 3,
 };
 
 export const getSettings = cache(async (): Promise<Settings> => {

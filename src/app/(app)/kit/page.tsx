@@ -1,28 +1,36 @@
-import Link from "next/link";
 import {
+  Route,
   BarChart3,
   Calculator,
   ClipboardCheck,
   LayoutTemplate,
   LayoutGrid,
   LineChart,
+  Megaphone,
   MessageCircle,
-  Route,
+  MessagesSquare,
+  PackageSearch,
   ScanSearch,
   Sparkles,
   Wand2,
   Trophy,
 } from "lucide-react";
 import { requireKit } from "@/lib/auth";
-import { formatAccessDate } from "@/lib/accessCodes";
-import { LANDING_TOOL_NAME } from "@/lib/landing";
+import { progressOf, type CreativesResult } from "@/lib/creatives";
+import { getPointsBalance, LANDING_TOOL_NAME } from "@/lib/landing";
 import { ROADMAP_KEYS } from "@/lib/roadmap";
-import { FormMessage } from "@/components/FormMessage";
-import { PageHeader } from "@/components/PageHeader";
-import { RenewForm } from "@/app/kit-acceso/RenewForm";
+import { KitHome, type Step, type StepStatus, type Tool } from "./KitHome";
 
 /** Las herramientas con `kitOnly` son las que ven las cuentas «Solo Kit» (acceso con código). */
-const TOOLS: { href: string; title: string; text: string; icon: typeof Wand2; tag: string; kitOnly?: boolean }[] = [
+const TOOLS: Tool[] = [
+  {
+    href: "/kit/ganadores",
+    kitOnly: true,
+    title: "Productos ganadores de la semana",
+    text: "Los productos que elige tu mentor cada semana, con métricas, estrategia y botones para lanzarlos en minutos.",
+    icon: Trophy,
+    tag: "Nuevo",
+  },
   {
     href: "/kit/landing",
     kitOnly: true,
@@ -48,6 +56,14 @@ const TOOLS: { href: string; title: string; text: string; icon: typeof Wand2; ta
     tag: "Anuncios",
   },
   {
+    href: "/kit/creativos",
+    kitOnly: true,
+    title: "Estudio de creativos",
+    text: "La IA te arma ángulos, imágenes y video para tus anuncios. Tú los generas gratis con tu cuenta de Google en 2 clics.",
+    icon: Megaphone,
+    tag: "Nuevo",
+  },
+  {
     href: "/kit/prompts",
     kitOnly: true,
     title: "Generador de prompts y guiones",
@@ -59,7 +75,7 @@ const TOOLS: { href: string; title: string; text: string; icon: typeof Wand2; ta
     href: "/calculadoras",
     kitOnly: true,
     title: "Calculadoras COD",
-    text: "Rentabilidad, precio ideal, métricas, efectividad de entrega y flujo de caja.",
+    text: "Utilidad real después de cancelados y devoluciones, combos de 2 y 3 unidades, precio ideal y flujo de caja.",
     icon: Calculator,
     tag: "Números",
   },
@@ -70,6 +86,22 @@ const TOOLS: { href: string; title: string; text: string; icon: typeof Wand2; ta
     text: "12 preguntas antes de invertir: gancho, dolor, margen y logística.",
     icon: ScanSearch,
     tag: "Producto",
+  },
+  {
+    href: "/kit/pedidos",
+    kitOnly: true,
+    title: "Centro de pedidos",
+    text: "Sube el reporte de Dropi: utilidad real, efectividad por ciudad y transportadora, novedades con WhatsApp en 1 clic y el radar de la comunidad.",
+    icon: PackageSearch,
+    tag: "Nuevo",
+  },
+  {
+    href: "/kit/respuestas",
+    kitOnly: true,
+    title: "Respuestas que venden",
+    text: "Pega el comentario o mensaje del cliente y recibe 3 respuestas listas para cerrar la venta o salvar la entrega.",
+    icon: MessagesSquare,
+    tag: "Ventas",
   },
   {
     href: "/kit/whatsapp",
@@ -120,64 +152,89 @@ export default async function KitPage({ searchParams }: { searchParams: Promise<
   const { bienvenido, renovado } = await searchParams;
   const { supabase, user, profile, isKitOnly } = await requireKit();
   const tools = isKitOnly ? TOOLS.filter((t) => t.kitOnly) : TOOLS;
-  let progress = 0;
-  if (!isKitOnly) {
-    const { count } = await supabase.from("roadmap_progress").select("task_key", { count: "exact", head: true }).eq("user_id", user.id);
-    progress = Math.round(((count ?? 0) / ROADMAP_KEYS.length) * 100);
-  }
 
+  const [points, landings, creatives, scripts, roadmap, orders] = await Promise.all([
+    getPointsBalance(supabase, user.id),
+    supabase.from("ai_landings").select("id, product", { count: "exact" }).eq("user_id", user.id).eq("status", "listo").order("created_at", { ascending: false }).limit(1),
+    supabase.from("ai_creatives").select("id, product, result, done", { count: "exact" }).eq("user_id", user.id).eq("status", "listo").order("created_at", { ascending: false }).limit(1),
+    supabase.from("ai_scripts").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "listo"),
+    isKitOnly ? Promise.resolve({ count: 0 }) : supabase.from("roadmap_progress").select("task_key", { count: "exact", head: true }).eq("user_id", user.id),
+    supabase.from("cod_orders").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+  ]);
+  const nOrders = orders.error ? 0 : (orders.count ?? 0);
+  const progress = Math.round(((roadmap.count ?? 0) / ROADMAP_KEYS.length) * 100);
+
+  const lastLanding = landings.data?.[0] as { id: string; product: string } | undefined;
+  const lastCreatives = creatives.data?.[0] as { id: string; product: string; result: CreativesResult | null; done: Record<string, boolean> } | undefined;
+  const nLandings = landings.count ?? 0;
+  const nCreatives = creatives.error ? 0 : (creatives.count ?? 0);
+  const nScripts = scripts.count ?? 0;
+  const creativeProgress = progressOf(lastCreatives?.result, lastCreatives?.done);
+
+  const done = [nLandings > 0 || nCreatives > 0, nLandings > 0, nCreatives > 0 && creativeProgress.done > 0, nOrders > 0];
+  const current = done.findIndex((d) => !d);
+  const status = (i: number): StepStatus => (done[i] ? "listo" : i === current ? "actual" : "pendiente");
+
+  const steps: Step[] = [
+    {
+      n: 1,
+      title: "Elige un producto ganador",
+      text: "Parte de los productos ganadores de la semana y pásalo por las 12 preguntas antes de invertir.",
+      icon: ScanSearch,
+      status: status(0),
+      primary: { href: "/kit/ganadores", label: "Ver productos ganadores" },
+      secondary: { href: "/kit/producto", label: "Evaluar un producto" },
+    },
+    {
+      n: 2,
+      title: "Crea tu landing",
+      text: "Sube la foto y tu oferta: la IA te arma la página completa para Shopify.",
+      icon: LayoutTemplate,
+      status: status(1),
+      detail: nLandings ? `${nLandings} landing${nLandings === 1 ? "" : "s"} lista${nLandings === 1 ? "" : "s"}${lastLanding ? ` · última: ${lastLanding.product}` : ""}` : undefined,
+      primary: nLandings && lastLanding ? { href: `/kit/landing/${lastLanding.id}`, label: "Ver mi última landing" } : { href: "/kit/landing", label: "Crear mi landing" },
+      secondary: nLandings ? { href: "/kit/landing", label: "Crear otra" } : undefined,
+    },
+    {
+      n: 3,
+      title: "Crea tus anuncios",
+      text: "Ángulos, imágenes y video listos para hacer gratis con tu cuenta de Google.",
+      icon: Megaphone,
+      status: status(2),
+      detail: lastCreatives ? `${lastCreatives.product}: ${creativeProgress.done} de ${creativeProgress.total} creativos listos` : undefined,
+      progress: lastCreatives ? creativeProgress.pct : undefined,
+      primary: lastCreatives
+        ? { href: `/kit/creativos/${lastCreatives.id}`, label: "Seguir con mis creativos" }
+        : { href: lastLanding ? `/kit/creativos?landing=${lastLanding.id}` : "/kit/creativos", label: "Crear mis creativos" },
+      secondary: { href: "/kit/video-ia", label: nScripts ? `Guion IA (${nScripts})` : "Guion desde un video ganador" },
+    },
+    {
+      n: 4,
+      title: "Lanza, mide y optimiza",
+      text: "Sube tu reporte de Dropi para ver tu utilidad real y salvar novedades, y analiza tus campañas con el CPA real.",
+      icon: BarChart3,
+      status: status(3),
+      detail: nOrders ? `${nOrders} pedidos cargados del reporte de Dropi` : undefined,
+      primary: { href: "/kit/pedidos", label: "Centro de pedidos" },
+      secondary: { href: "/kit/campanas", label: "Analizar campañas" },
+    },
+  ];
+  const completed = done.filter(Boolean).length;
+  const firstName = (profile.full_name || "").trim().split(/\s+/)[0];
+  const pointsPct = points.allowance ? Math.round(((points.balance ?? 0) / points.allowance) * 100) : 100;
   return (
-    <>
-      <PageHeader title="Kit COD" description="Todas las herramientas para vender en contra entrega en cualquier país de LATAM, en un solo lugar." />
-
-      {(bienvenido || renovado) && (
-        <div className="mb-6">
-          <FormMessage success={bienvenido ? "¡Listo! Tu acceso al Kit COD está activo." : "¡Código activado! Tu acceso se renovó."} />
-        </div>
-      )}
-
-      {isKitOnly ? (
-        <section className="card mb-6 flex flex-wrap items-center gap-4 p-5">
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">Tu acceso al Kit COD</p>
-            <p className="text-sm text-zinc-600">
-              {profile.access_until ? `Activo hasta el ${formatAccessDate(profile.access_until)}.` : "Activo sin fecha de vencimiento."}
-            </p>
-          </div>
-          <details className="w-full sm:w-auto sm:min-w-80">
-            <summary className="cursor-pointer text-sm font-semibold text-brand">¿Tienes un código nuevo? Renueva aquí</summary>
-            <div className="mt-3">
-              <RenewForm compact />
-            </div>
-          </details>
-        </section>
-      ) : (
-        <Link href="/kit/ruta" className="card mb-6 flex flex-wrap items-center gap-4 p-5 transition hover:shadow-md">
-          <Route className="size-8 text-brand" />
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">Tu Ruta de 30 días</p>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-100">
-              <div className="h-full rounded-full bg-brand" style={{ width: `${progress}%` }} />
-            </div>
-          </div>
-          <span className="text-sm font-bold tabular-nums">{progress}%</span>
-        </Link>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {tools.map(({ href, title, text, icon: Icon, tag }) => (
-          <Link key={href} href={href} className="card flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-md">
-            <div className="flex items-center justify-between">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                <Icon className="size-5" />
-              </span>
-              <span className="chip bg-zinc-100 text-zinc-600">{tag}</span>
-            </div>
-            <h2 className="mt-3 font-bold">{title}</h2>
-            <p className="mt-1 text-sm text-zinc-600">{text}</p>
-          </Link>
-        ))}
-      </div>
-    </>
+    <KitHome
+      steps={steps}
+      completed={completed}
+      firstName={firstName}
+      points={points}
+      pointsPct={pointsPct}
+      isKitOnly={isKitOnly}
+      accessUntil={profile.access_until ?? null}
+      progress={progress}
+      tools={tools}
+      bienvenido={Boolean(bienvenido)}
+      renovado={Boolean(renovado)}
+    />
   );
 }

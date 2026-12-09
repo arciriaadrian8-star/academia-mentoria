@@ -123,10 +123,27 @@ export function ProductEvaluator() {
             </ul>
           </div>
         )}
-        <div className="card p-4 text-sm text-zinc-600">
-          ¿Pasó la prueba? Sácale los números en las <Link href="/calculadoras" className="font-semibold text-brand hover:underline">Calculadoras</Link> y crea los creativos en el{" "}
-          <Link href="/kit/prompts" className="font-semibold text-brand hover:underline">Generador de prompts</Link>.
-        </div>
+        {answered === CRITERIA.length && failedCritical.length === 0 && percent >= 55 ? (
+          <div className="card border-brand/30 bg-gradient-to-br from-brand/10 to-white p-4">
+            <p className="font-semibold">Siguiente paso</p>
+            <p className="mt-0.5 text-sm text-zinc-600">Saca los números y arma tu landing y tus anuncios. El nombre del producto pasa solo.</p>
+            <div className="mt-3 grid gap-2">
+              <Link href={`/kit/landing${name ? `?producto=${encodeURIComponent(name)}` : ""}`} className="btn btn-primary btn-sm">
+                Crear la landing
+              </Link>
+              <Link href={`/kit/creativos${name ? `?producto=${encodeURIComponent(name)}` : ""}`} className="btn btn-secondary btn-sm">
+                Crear los creativos
+              </Link>
+              <Link href="/calculadoras" className="btn btn-secondary btn-sm">Calcular mis números</Link>
+              <Link href="/calculadoras?tab=ofertas" className="btn btn-secondary btn-sm">Armar combos de 2 y 3</Link>
+            </div>
+          </div>
+        ) : (
+          <div className="card p-4 text-sm text-zinc-600">
+            ¿Pasó la prueba? Sácale los números en las <Link href="/calculadoras" className="font-semibold text-brand hover:underline">Calculadoras</Link> y crea tus anuncios en el{" "}
+            <Link href="/kit/creativos" className="font-semibold text-brand hover:underline">Estudio de creativos</Link>.
+          </div>
+        )}
         <button type="button" onClick={() => { setAnswers({}); setName(""); }} className="text-xs font-semibold text-zinc-500 hover:underline">
           Evaluar otro producto
         </button>

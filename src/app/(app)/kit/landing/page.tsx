@@ -6,7 +6,8 @@ import { timeAgo } from "@/lib/utils";
 import { EmptyState, PageHeader } from "@/components/PageHeader";
 import { LandingForm } from "./LandingForm";
 
-export default async function LandingToolPage() {
+export default async function LandingToolPage({ searchParams }: { searchParams: Promise<{ producto?: string }> }) {
+  const { producto } = await searchParams;
   const { supabase, user } = await requireKit();
   const [settings, points] = await Promise.all([getSettings(), getPointsBalance(supabase, user.id)]);
   const { data } = await supabase
@@ -27,7 +28,7 @@ export default async function LandingToolPage() {
         description="Sube la foto de tu producto, tu oferta y una descripción. Elige si quieres la landing completa con fotos de IA, una landing rápida, solo los textos o los prompts para hacer tus fotos gratis en Gemini."
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-        <LandingForm userId={user.id} points={points} costs={{ completa: settings.points_landing, text: settings.points_landing_text }} />
+        <LandingForm userId={user.id} points={points} costs={{ completa: settings.points_landing, text: settings.points_landing_text }} initialProduct={producto?.slice(0, 120)} />
         <div className="space-y-3">
           <h2 className="flex items-center justify-between font-semibold">
             Mis landings {rows.length > 0 && <span className="text-xs font-normal text-zinc-500">{rows.length}</span>}

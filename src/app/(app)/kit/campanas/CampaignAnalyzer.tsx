@@ -25,8 +25,9 @@ const DEFAULTS: Values = {
   price: "89900",
   cost: "25000",
   ship: "15000",
-  returnShip: "15000",
-  delivery: "70",
+  returnShip: "30000",
+  cancel: "15",
+  delivery: "75",
   maxCpa: "",
 };
 
@@ -68,6 +69,23 @@ export function CampaignAnalyzer() {
   const money = useMemo(() => moneyFormatter(currency), [currency]);
 
   const r = useMemo(() => analyze(v, platform), [v, platform]);
+  const [imported, setImported] = useState("");
+
+  /** Conectado con Calculadoras → Utilidad real: precio, costos, cancelación y entrega reales. */
+  function importFromCalculator() {
+    const calc = loadLocal<{ values?: { utilidad?: Values } }>("academia-calculadoras-v1")?.values?.utilidad;
+    if (!calc) return setImported("Primero llena la calculadora «Utilidad real» con tus números.");
+    const num = (k: string) => toNum(calc[k]);
+    let cancel = calc.cancel ?? "";
+    let delivery = calc.delivery ?? "";
+    if (calc.mode === "num" && num("generated") > 0) {
+      cancel = String(Math.round((num("cancelledN") / num("generated")) * 100));
+      const done = num("deliveredN") + num("returnedN");
+      if (done > 0) delivery = String(Math.round((num("deliveredN") / done) * 100));
+    }
+    setV((s) => ({ ...s, price: calc.price ?? s.price, cost: calc.cost ?? s.cost, ship: calc.ship ?? s.ship, returnShip: calc.returnCost ?? s.returnShip, cancel, delivery }));
+    setImported(`Listo: cancelados ${cancel} % y entregados ${delivery} % de tu calculadora.`);
+  }
 
   return (
     <div className="space-y-6">
@@ -115,13 +133,18 @@ export function CampaignAnalyzer() {
 
           <section className="card p-5">
             <h2 className="font-semibold">2. Datos del producto</h2>
-            <p className="mt-1 text-xs text-zinc-500">Con esto calculo tu CPA máximo: lo más que puedes pagar por pedido sin perder.</p>
+            <p className="mt-1 text-xs text-zinc-500">Con esto calculo tu CPA máximo real: lo más que puedes pagar por pedido después de cancelaciones y devoluciones.</p>
+            <button type="button" onClick={importFromCalculator} className="btn btn-secondary btn-sm mt-3">
+              Traer mis números de la calculadora «Utilidad real»
+            </button>
+            {imported && <p className="mt-2 text-xs text-emerald-700">{imported}</p>}
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <NumField v={v} set={set} k="price" label="Precio de venta" />
               <NumField v={v} set={set} k="cost" label="Costo del producto" />
               <NumField v={v} set={set} k="ship" label="Flete de envío" />
-              <NumField v={v} set={set} k="returnShip" label="Flete de devolución" />
-              <NumField v={v} set={set} k="delivery" label="Efectividad de entrega" suffix="%" />
+              <NumField v={v} set={set} k="returnShip" label="Costo de una devolución" hint="Normalmente flete de ida + vuelta" />
+              <NumField v={v} set={set} k="cancel" label="Pedidos cancelados" suffix="%" hint="No confirmados antes de despachar" />
+              <NumField v={v} set={set} k="delivery" label="Entregados de lo despachado" suffix="%" />
               <NumField v={v} set={set} k="maxCpa" label="CPA máximo (si ya lo sabes)" hint="Si lo dejas vacío lo calculo yo" />
             </div>
           </section>
@@ -133,8 +156,8 @@ export function CampaignAnalyzer() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Stat label="CPA (costo por pedido)" value={money(r.cpa)} tone={r.cpaTone} big />
             <Stat label="CPA máximo" value={money(r.maxCpa)} note="Punto de equilibrio" />
-            <Stat label="Costo por pedido ENTREGADO" value={money(r.cpaDelivered)} note="CPA ÷ efectividad" />
-            <Stat label="ROAS" value={Number.isFinite(r.roas) ? `${r.roas.toFixed(2)}x` : "—"} />
+            <Stat label="CPA real (por entregado)" value={money(r.cpaDelivered)} note={`Solo cobras ${pct(r.effective, 0)} de los pedidos`} tone={r.cpaTone} />
+            <Stat label="ROAS real" value={Number.isFinite(r.roasReal) ? `${r.roasReal.toFixed(2)}x` : "—"} note={Number.isFinite(r.roas) ? `Meta te muestra ${r.roas.toFixed(2)}x` : undefined} />
             <Stat label="CTR enlace" value={pct(r.ctr, 2)} tone={level(r.ctr, BENCH[platform].ctr)} />
             <Stat label="CPC" value={money(r.cpc)} />
             <Stat label="CPM" value={money(r.cpm)} />
@@ -161,8 +184,10 @@ export function CampaignAnalyzer() {
               ))}
             </ol>
             <p className="mt-4 text-xs text-zinc-500">
-              ¿Necesitas creativos nuevos? Usa el <Link href="/kit/prompts" className="font-semibold text-brand hover:underline">Generador de prompts y guiones</Link>. ¿Dudas del producto? Pásalo por el{" "}
-              <Link href="/kit/producto" className="font-semibold text-brand hover:underline">Evaluador de producto</Link>.
+              ¿Necesitas creativos nuevos? Usa el <Link href="/kit/creativos" className="font-semibold text-brand hover:underline">Estudio de creativos</Link>. ¿Dudas del producto? Pásalo por el{" "}
+              <Link href="/kit/producto" className="font-semibold text-brand hover:underline">Evaluador de producto</Link>. ¿Vas a probar otro producto? Calcula tu{" "}
+              <Link href="/calculadoras?tab=testeo" className="font-semibold text-brand hover:underline">presupuesto de testeo</Link> o sube el ticket con{" "}
+              <Link href="/calculadoras?tab=ofertas" className="font-semibold text-brand hover:underline">combos de 2 y 3</Link>.
             </p>
           </section>
 
@@ -194,9 +219,13 @@ function analyze(v: Values, platform: Platform) {
   const price = n("price");
   const budget = n("budget");
 
+  // Efectividad real: de cada pedido que reporta Meta/TikTok, una parte se cancela antes de despachar
+  // y de lo despachado solo una parte se entrega. Los cancelados no cuestan flete, pero el anuncio sí se pagó.
   const e = Math.min(Math.max(n("delivery"), 0), 100) / 100;
-  const beforeAds = e * (price - n("cost") - n("ship")) - (1 - e) * n("returnShip");
+  const keep = 1 - Math.min(Math.max(n("cancel"), 0), 100) / 100;
+  const beforeAds = keep * (e * (price - n("cost") - n("ship")) - (1 - e) * n("returnShip"));
   const maxCpa = n("maxCpa") > 0 ? n("maxCpa") : beforeAds;
+  const effective = keep * e;
 
   const div = (a: number, b: number) => (b > 0 ? a / b : NaN);
   const cpa = div(spend, purchases);
@@ -212,7 +241,11 @@ function analyze(v: Values, platform: Platform) {
   const formRate = checkouts > 0 ? div(checkouts, base) : NaN;
   const formClose = checkouts > 0 ? div(purchases, checkouts) : NaN;
   const roas = div(purchases * price, spend);
-  const cpaDelivered = e > 0 ? cpa / e : NaN;
+  /** ROAS real: lo que de verdad se cobra (solo entregados) frente al gasto. */
+  const roasReal = div(purchases * effective * price, spend);
+  const cpaDelivered = effective > 0 ? cpa / effective : NaN;
+  /** Ganancia real estimada de lo que lleva la campaña (después de cancelaciones, devoluciones y anuncios). */
+  const realProfit = purchases * beforeAds - spend;
   const ratio = maxCpa > 0 ? cpa / maxCpa : NaN;
   const B = BENCH[platform];
 
@@ -453,7 +486,7 @@ function analyze(v: Values, platform: Platform) {
 
   const cpaTone: Tone = !Number.isFinite(ratio) ? undefined : ratio <= 0.7 ? "good" : ratio <= 1 ? "warn" : "bad";
 
-  return { cpa, maxCpa, cpaDelivered, roas, ctr, cpc, cpm, hook, hold, freq, freqTone, lpvRate, conv, cpaTone, findings, verdict, plan };
+  return { cpa, maxCpa, cpaDelivered, roas, roasReal, realProfit, effective, purchases, ctr, cpc, cpm, hook, hold, freq, freqTone, lpvRate, conv, cpaTone, findings, verdict, plan };
 }
 
 /* ---------------------------------------------------------------- vistas */
@@ -475,6 +508,11 @@ function Verdict({ r, money }: { r: Analysis; money: (n: number) => string }) {
         <Icon className="size-6" /> {r.verdict.label}
       </p>
       <p className="mt-2 text-sm text-zinc-700">{r.verdict.text}</p>
+      {r.purchases > 0 && Number.isFinite(r.realProfit) && (
+        <p className={cn("mt-3 rounded-lg bg-white/70 p-2.5 text-sm", r.realProfit >= 0 ? "text-emerald-800" : "text-red-800")}>
+          Ganancia real estimada de esta campaña hasta hoy: <strong>{money(r.realProfit)}</strong> (después de cancelaciones, devoluciones y anuncios).
+        </p>
+      )}
       {Number.isFinite(r.cpa) && r.maxCpa > 0 && (
         <p className="mt-2 text-xs text-zinc-500">
           CPA {money(r.cpa)} frente a un máximo de {money(r.maxCpa)} ({Math.round((r.cpa / r.maxCpa) * 100)}% del máximo).

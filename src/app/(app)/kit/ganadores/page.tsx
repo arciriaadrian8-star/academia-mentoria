@@ -23,7 +23,9 @@ export default async function WinningProductsPage({ searchParams }: { searchPara
   const byCountry = current.filter((d, i) => current.findIndex((x) => x.country === d.country) === i);
   const defaultDrop = byCountry.find((d) => d.country === "Colombia") ?? drops[0];
   const drop = drops.find((d) => d.id === semana) ?? defaultDrop;
-  const older = drops.filter((d) => !byCountry.some((x) => x.id === d.id));
+  const older = drops.filter((d) => !current.some((x) => x.id === d.id));
+
+  const sameCountry = drop ? current.filter((d) => d.country === drop.country) : [];
 
   let products: WinningProduct[] = [];
   if (drop) {
@@ -76,10 +78,26 @@ export default async function WinningProductsPage({ searchParams }: { searchPara
                   href={`/kit/ganadores${d.id === defaultDrop?.id ? "" : `?semana=${d.id}`}`}
                   className={cn(
                     "rounded-full px-4 py-1.5 text-sm font-semibold transition",
-                    d.id === drop.id ? "bg-brand text-white shadow" : "bg-white text-zinc-700 ring-1 ring-zinc-200 hover:ring-brand/40",
+                    d.country === drop.country ? "bg-brand text-white shadow" : "bg-white text-zinc-700 ring-1 ring-zinc-200 hover:ring-brand/40",
                   )}
                 >
                   {d.country}
+                </Link>
+              ))}
+            </nav>
+          )}
+          {sameCountry.length > 1 && (
+            <nav className="mb-4 flex flex-wrap gap-2 border-b border-zinc-200 pb-3" aria-label="Colección">
+              {sameCountry.map((d) => (
+                <Link
+                  key={d.id}
+                  href={`/kit/ganadores?semana=${d.id}`}
+                  className={cn(
+                    "rounded-lg px-3 py-1.5 text-sm font-medium transition",
+                    d.id === drop.id ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100",
+                  )}
+                >
+                  {d.title.split(" · ")[0]}
                 </Link>
               ))}
             </nav>
@@ -150,7 +168,7 @@ export default async function WinningProductsPage({ searchParams }: { searchPara
           {shown.length === 0 ? (
             <EmptyState title="No hay productos con ese filtro" />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((p) => (
                 <ProductCard key={p.id} p={p} dropCountry={drop.country} />
               ))}

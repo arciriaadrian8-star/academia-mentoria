@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Package, TrendingDown, TrendingUp } from "lucide-react";
-import { formatMoney, markup, salePrice, TRENDS, type WinningProduct } from "@/lib/winning";
+import { BadgeCheck, Megaphone, Package, TrendingDown, TrendingUp } from "lucide-react";
+import { adMedia, formatMoney, markup, salePrice, TRENDS, type WinningProduct } from "@/lib/winning";
 import { cn } from "@/lib/utils";
 
 const SOURCE_LABEL = { dropkiller: "DropKiller", dropi: "Dropi", hoja: "Hoja de cálculo", manual: "Mentor" } as const;
@@ -17,6 +17,7 @@ export function ProductCard({ p, dropCountry }: { p: WinningProduct; dropCountry
   const mk = markup(p);
   const trend = TRENDS.find((t) => t.id === p.trend);
   const score = p.strategy?.puntaje;
+  const ads = p.winning_ads ?? [];
   return (
     <Link href={`/kit/ganadores/${p.id}`} className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
       <div className="relative aspect-[4/3] bg-zinc-100">
@@ -57,15 +58,15 @@ export function ProductCard({ p, dropCountry }: { p: WinningProduct; dropCountry
             <p className="text-sm font-semibold tabular-nums">{mk ? `${mk.toFixed(1)}x` : "—"}</p>
           </div>
         </div>
-        {(p.units_sold || p.revenue || p.stock) ? (
+        {(p.units_sold || p.sold_30d || p.stock) ? (
           <div className="mt-2 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-lg bg-brand/5 p-2">
-              <p className="text-[11px] text-zinc-500">Ventas</p>
+              <p className="text-[11px] text-zinc-500">Ventas 7d</p>
               <p className="text-sm font-bold tabular-nums text-brand">{p.units_sold ? compact(p.units_sold) : "—"}</p>
             </div>
             <div className="rounded-lg bg-brand/5 p-2">
-              <p className="text-[11px] text-zinc-500">Facturación</p>
-              <p className="text-sm font-bold tabular-nums text-brand">{p.revenue ? compact(p.revenue) : "—"}</p>
+              <p className="text-[11px] text-zinc-500">Ventas 30d</p>
+              <p className="text-sm font-bold tabular-nums text-brand">{p.sold_30d ? compact(p.sold_30d) : "—"}</p>
             </div>
             <div className="rounded-lg bg-brand/5 p-2">
               <p className="text-[11px] text-zinc-500">Stock</p>
@@ -73,9 +74,32 @@ export function ProductCard({ p, dropCountry }: { p: WinningProduct; dropCountry
             </div>
           </div>
         ) : null}
+        {(p.dropi_id || p.provider_name) && (
+          <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs">
+            <span className="flex min-w-0 items-center gap-1 truncate text-zinc-700">
+              {p.provider_verified && <BadgeCheck className="size-3.5 shrink-0 text-sky-600" />}
+              <span className="truncate">{p.provider_name ?? "Proveedor"}</span>
+            </span>
+            {p.dropi_id && <span className="shrink-0 font-mono font-semibold text-zinc-900">Dropi #{p.dropi_id}</span>}
+          </div>
+        )}
+        {ads.length > 0 && (
+          <div className="mt-2 flex items-center gap-2">
+            <div className="flex -space-x-2">
+              {ads.slice(0, 3).map((a) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={a.external_id} src={adMedia(a.image) ?? ""} alt="" loading="lazy" className="size-8 rounded-md border-2 border-white object-cover shadow-sm" />
+              ))}
+            </div>
+            <span className="text-xs font-medium text-zinc-600">
+              <Megaphone className="mr-1 inline size-3.5 text-brand" />
+              {ads.length} anuncio{ads.length === 1 ? "" : "s"} vendiendo · ver
+            </span>
+          </div>
+        )}
         {(p.active_ads || p.days_running || (!p.units_sold && p.est_sales)) && (
           <p className="mt-2 text-xs text-zinc-500">
-            {[!p.units_sold ? p.est_sales : null, p.active_ads ? `${p.active_ads} anuncios activos` : null, p.days_running ? `${p.days_running} días pautándose` : null]
+            {[!p.units_sold ? p.est_sales : null, p.active_ads ? `${p.active_ads} competidores pautando` : null, p.days_running ? `${p.days_running} días pautándose` : null]
               .filter(Boolean)
               .join(" · ")}
           </p>

@@ -117,9 +117,9 @@ export function MakeDropHome({ logo }: { logo?: string | null }) {
   return (
     <div className="min-h-screen bg-white text-slate-900">
       {/* Barra de anuncio */}
-      <Link href="/registro" className="block px-4 py-2 text-center text-xs font-semibold text-white sm:text-sm" style={{ background: NAVY }}>
-        <Sparkles className="mr-1 inline size-3.5" style={{ color: "#7DB8FF" }} /> Nuevo: tu landing ganadora para Shopify en 40 segundos con MakeDrop Landing{" "}
-        <span className="underline" style={{ color: "#7DB8FF" }}>Pruébalo</span>
+      <Link href="/membresia" className="block px-4 py-2 text-center text-xs font-semibold text-white sm:text-sm" style={{ background: NAVY }}>
+        <Sparkles className="mr-1 inline size-3.5" style={{ color: "#7DB8FF" }} /> Academia MakeDrop IA: +15 módulos, clases en vivo y 6 agentes de IA incluidos{" "}
+        <span className="underline" style={{ color: "#7DB8FF" }}>Ver planes</span>
       </Link>
 
       {/* Menú */}
@@ -136,6 +136,7 @@ export function MakeDropHome({ logo }: { logo?: string | null }) {
             {[
               ["#como-funciona", "Cómo funciona"],
               ["#herramientas", "Herramientas"],
+              ["/membresia", "Membresía"],
               ["#acceso", "Formas de entrar"],
               ["#resultados", "Resultados"],
               ["#preguntas", "Preguntas"],
@@ -416,22 +417,22 @@ export function MakeDropHome({ logo }: { logo?: string | null }) {
             </div>
             <div className="flex flex-col rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
               <Rocket className="size-8" style={{ color: NAVY }} />
-              <p className="mt-3 text-xl font-extrabold" style={{ color: NAVY }}>Suscripción a la plataforma</p>
-              <p className="mt-1 text-sm text-slate-600">Las herramientas de MakeDrop IA con un pago mensual, por aparte de la Academia.</p>
+              <p className="mt-3 text-xl font-extrabold" style={{ color: NAVY }}>¿Aún no eres miembro?</p>
+              <p className="mt-1 text-sm text-slate-600">Entra a la Academia y la plataforma viene incluida: no pagas nada aparte por las herramientas.</p>
               <ul className="mt-5 space-y-2 text-sm text-slate-700">
-                {["MakeDrop Landing y Guion IA", "Analizador de campañas y evaluador de producto", "Calculadoras y mensajes de WhatsApp"].map((x) => (
+                {["+15 módulos y +60 clases paso a paso", "Clases en vivo y comunidad", "Los 6 agentes de IA de MakeDrop incluidos"].map((x) => (
                   <li key={x} className="flex gap-2">
                     <Check className="mt-0.5 size-4 shrink-0" style={{ color: BLUE }} /> {x}
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">Crea tu cuenta, marca «No, solo la plataforma» y activa tu suscripción mensual.</p>
+              <p className="mt-5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">Planes mensual, trimestral y anual. Pago seguro con Whop.</p>
               <Link
-                href="/registro?miembro=no"
+                href="/membresia"
                 className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl border-2 px-5 py-3 font-bold transition hover:bg-slate-50"
                 style={{ borderColor: NAVY, color: NAVY }}
               >
-                Quiero la plataforma
+                Ver planes de la Academia
               </Link>
             </div>
           </div>

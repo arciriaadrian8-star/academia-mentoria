@@ -9,7 +9,7 @@ import { register } from "./actions";
 
 const MEMBER_OPTIONS = [
   { value: "si", title: "Sí, soy miembro", text: "Todo incluido: tu mentor aprueba tu cuenta y te da acceso.", icon: GraduationCap },
-  { value: "no", title: "No, solo la plataforma", text: "Creas tu cuenta y activas tu suscripción mensual a MakeDrop IA.", icon: Rocket },
+  { value: "no", title: "Todavía no soy miembro", text: "Creas tu cuenta y eliges tu plan de la Academia. La plataforma viene incluida.", icon: Rocket },
 ] as const;
 
 export function RegisterForm({ defaultMember }: { defaultMember?: "si" | "no" }) {

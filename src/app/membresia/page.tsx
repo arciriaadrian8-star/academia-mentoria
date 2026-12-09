@@ -208,6 +208,11 @@ export default async function MembershipPage() {
           </section>
         )}
 
+        {/* Módulos */}
+        <section className="mx-auto mb-14 max-w-5xl px-4">
+          <img src="/membresia/modulos.webp" alt="Academia MakeDrop IA: +15 módulos y +60 clases, paso a paso de la A a la Z" className="w-full rounded-2xl border border-white/10" />
+        </section>
+
         {/* Planes */}
         <section id="planes" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-16">
           <h2 className="text-center text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Elige tu plan</h2>
@@ -307,7 +312,13 @@ export default async function MembershipPage() {
         <section id="casos" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-16">
           <p className="text-center text-sm font-bold tracking-widest text-blue-400 uppercase">Resultados reales</p>
           <h2 className="mt-2 text-center text-3xl font-extrabold tracking-tight text-white">Lo que están logrando los estudiantes</h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <figure className="mx-auto mt-8 max-w-4xl overflow-hidden rounded-2xl border border-blue-400/30 shadow-2xl shadow-blue-900/30">
+            <img src="/membresia/caso-nicolas.png" alt="Caso de éxito: Nicolás, Colombia. Más de 136 millones COP en ventas y 990 pedidos en 17 días" className="w-full" />
+            <figcaption className="p-4 text-sm" style={{ background: CARD }}>
+              <b className="text-white">Nicolás, Colombia:</b> +136M COP (≈ 35.000 USD) y 990 pedidos en 17 días. Conversación real por WhatsApp.
+            </figcaption>
+          </figure>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {SUCCESS_CASES.map((c) => (
               <div key={c.title} className="overflow-hidden rounded-2xl border border-white/10" style={{ background: CARD }}>
                 {c.img && <img src={c.img} alt={c.title} loading="lazy" className="aspect-[4/3] w-full object-cover object-top" />}

@@ -25,7 +25,7 @@ const PLANS = [
     period: "/ mes",
     billed: "Facturado mensual",
     badge: null as null | { text: string; className: string },
-    checkout: "",
+    checkout: "https://whop.com/checkout/plan_RZcAIz9pvn5lJ",
     includesTitle: "Lo que incluye",
   },
   {
@@ -36,7 +36,7 @@ const PLANS = [
     period: "/ 3 meses",
     billed: "Facturado cada 3 meses",
     badge: { text: "🔥 Más popular", className: "bg-[#0B1022] text-white border border-white/15" },
-    checkout: "",
+    checkout: "https://whop.com/checkout/plan_kJK8l7uq88Kxm",
     includesTitle: "Todo lo del plan mensual:",
   },
   {
@@ -47,7 +47,7 @@ const PLANS = [
     period: "/ año",
     billed: "Facturado anual",
     badge: { text: "💎 Mejor valor", className: "bg-emerald-500 text-white" },
-    checkout: "",
+    checkout: "https://whop.com/checkout/plan_GnhhGTh6uCkmh",
     includesTitle: "Todo lo del trimestral, y además:",
   },
 ];

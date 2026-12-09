@@ -37,9 +37,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <LoginForm notice={error ? NOTICES[error] : undefined} />
       {canSignUp && (
         <p className="mt-5 text-center text-sm text-zinc-500">
-          ¿No tienes cuenta?{" "}
-          <Link href="/registro" className="font-semibold text-brand hover:underline">
-            Regístrate
+          ¿Primera vez?{" "}
+          <Link href="/kit-acceso" className="font-semibold text-brand hover:underline">
+            Crea tu cuenta con tu código
           </Link>
         </p>
       )}

@@ -12,12 +12,9 @@ export default async function PendingPage() {
   if (profile.active) redirect("/");
   const settings = await getSettings();
   const wa = whatsappLink(MAKEDROP.whatsapp, `Hola Adrián 👋 Creé mi cuenta en MakeDrop IA con el correo ${profile.email}. ¿Me ayudas a activar mi acceso?`);
-  const title = profile.pending ? "¡Cuenta creada! 🙌" : profile.role === "kit" ? "Activa tu acceso" : "Cuenta sin acceso";
-  const text = profile.pending
-    ? "Tu cuenta está pendiente de aprobación. Si eres miembro de la Academia, tu mentor te da acceso en breve. También puedes entrar ya con tu código."
-    : profile.role === "kit"
-      ? "Tu cuenta todavía no tiene acceso. Entra con el código que te dio tu mentor o elige un plan de la Academia."
-      : "Tu cuenta no tiene acceso en este momento. Escríbele a tu mentor para recuperarlo.";
+  const title = "Activa tu acceso";
+  const text =
+    "Esta cuenta todavía no tiene acceso. Para entrar necesitas el código de la Academia que te da tu mentor. ¿Aún no eres miembro? Elige un plan y te enviamos tu código.";
   return (
     <AuthCard settings={settings} title={title}>
       <p className="text-center text-sm text-zinc-600">{text}</p>

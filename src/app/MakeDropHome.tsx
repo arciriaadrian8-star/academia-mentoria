@@ -162,8 +162,8 @@ export function MakeDropHome({ logo, signedIn = false }: { logo?: string | null;
                 <Link href="/login" className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:block">
                   Iniciar sesión
                 </Link>
-                <Link href="/registro" className="rounded-lg px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:brightness-110" style={{ background: BLUE }}>
-                  Crear cuenta
+                <Link href="/kit-acceso" className="rounded-lg px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:brightness-110" style={{ background: BLUE }}>
+                  Entrar con mi código
                 </Link>
               </>
             )}
@@ -204,11 +204,11 @@ export function MakeDropHome({ logo, signedIn = false }: { logo?: string | null;
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/registro"
+                href="/membresia"
                 className="inline-flex items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold text-white shadow-lg transition hover:brightness-110"
                 style={{ background: BLUE, boxShadow: `0 12px 30px -10px ${BLUE}99` }}
               >
-                Crear mi cuenta <ArrowRight className="size-4" />
+                Entrar a la Academia <ArrowRight className="size-4" />
               </Link>
               <a
                 href="#como-funciona"
@@ -348,7 +348,7 @@ export function MakeDropHome({ logo, signedIn = false }: { logo?: string | null;
                 </li>
               ))}
             </ul>
-            <Link href="/registro" className="mt-7 inline-flex items-center gap-2 rounded-xl px-6 py-3 font-bold text-white hover:brightness-110" style={{ background: NAVY }}>
+            <Link href="/membresia" className="mt-7 inline-flex items-center gap-2 rounded-xl px-6 py-3 font-bold text-white hover:brightness-110" style={{ background: NAVY }}>
               Crear mi primera landing <ArrowRight className="size-4" />
             </Link>
           </div>
@@ -420,13 +420,13 @@ export function MakeDropHome({ logo, signedIn = false }: { logo?: string | null;
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">Crea tu cuenta, marca «Sí, soy miembro» y tu mentor te da acceso.</p>
+              <p className="mt-5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">Crea tu cuenta con el código de acceso que te dio tu mentor.</p>
               <Link
-                href="/registro?miembro=si"
+                href="/kit-acceso"
                 className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-bold text-white hover:brightness-110"
                 style={{ background: BLUE }}
               >
-                Soy miembro: crear mi cuenta
+                Soy miembro: entrar con mi código
               </Link>
             </div>
             <div className="flex flex-col rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
@@ -497,10 +497,10 @@ export function MakeDropHome({ logo, signedIn = false }: { logo?: string | null;
           style={{ background: `linear-gradient(135deg, ${NAVY} 0%, #12307A 55%, ${BLUE} 100%)` }}
         >
           <h2 className="text-3xl font-extrabold tracking-tight sm:text-5xl">Empieza a vender con MakeDrop IA</h2>
-          <p className="mx-auto mt-3 max-w-xl text-white/80">Crea tu cuenta y elige cómo entrar: como miembro de la Academia o con tu suscripción a la plataforma.</p>
+          <p className="mx-auto mt-3 max-w-xl text-white/80">Entra a la Academia y recibe tu código de acceso: la plataforma con sus 6 agentes de IA viene incluida.</p>
           <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link href="/registro" className="inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 text-base font-bold shadow-lg hover:bg-white/90" style={{ color: NAVY }}>
-              Crear mi cuenta <ArrowRight className="size-4" />
+            <Link href="/membresia" className="inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 text-base font-bold shadow-lg hover:bg-white/90" style={{ color: NAVY }}>
+              Ver planes de la Academia <ArrowRight className="size-4" />
             </Link>
             <a
               href={wa}
@@ -523,7 +523,7 @@ export function MakeDropHome({ logo, signedIn = false }: { logo?: string | null;
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link href="/login" className="hover:text-slate-900">Iniciar sesión</Link>
-            <Link href="/registro" className="hover:text-slate-900">Crear cuenta</Link>
+            <Link href="/kit-acceso" className="hover:text-slate-900">Entrar con mi código</Link>
             <a href={MAKEDROP.skoolUrl} target="_blank" rel="noopener noreferrer" className="hover:text-slate-900">Comunidad</a>
             <a href={wa} target="_blank" rel="noopener noreferrer" className="hover:text-slate-900">WhatsApp</a>
           </div>

@@ -1,4 +1,7 @@
-import { ArrowRight, Check, ChevronDown, ExternalLink, Headphones, Lock, MessageCircle, ShieldCheck, Sparkles, Tag } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Check, ChevronDown, ExternalLink, Headphones, KeyRound, LayoutDashboard, Lock, LogOut, MessageCircle, ShieldCheck, Sparkles, Tag } from "lucide-react";
+import { getSession } from "@/lib/auth";
+import { signOut } from "../actions";
 import { MAKEDROP, SUCCESS_CASES, whatsappLink } from "@/lib/makedrop";
 import { getVideoEmbed } from "@/lib/video";
 
@@ -120,7 +123,9 @@ function Bullet({ b, rest }: { b: string; rest: string }) {
 }
 
 /* eslint-disable @next/next/no-img-element */
-export default function MembershipPage() {
+export default async function MembershipPage() {
+  const { user, profile } = await getSession();
+  const canEnter = Boolean(profile?.active && (profile.role !== "kit" || !profile.access_until || new Date(profile.access_until) > new Date()));
   const video = getVideoEmbed(MAKEDROP.video);
   const waLink = whatsappLink(MAKEDROP.whatsapp, "Hola Adrián 👋 Ya pagué MakeDrop IA en Whop. Mi nombre es ____ y el correo con el que pagué es: ____");
   const questionLink = whatsappLink(MAKEDROP.whatsapp, "Hola Adrián 👋 Tengo una duda antes de entrar a MakeDrop IA:");
@@ -132,10 +137,30 @@ export default function MembershipPage() {
         <div className="mx-auto flex max-w-6xl items-center gap-2.5 px-4 py-3">
           <img src={MAKEDROP.logo} alt="" className="size-9 rounded-lg object-cover" />
           <span className="truncate font-extrabold tracking-tight text-white">{MAKEDROP.name}</span>
-          <a href="/login" className="ml-auto hidden text-sm font-semibold text-slate-300 hover:text-white sm:block">Iniciar sesión</a>
-          <a href="#planes" className="ml-auto shrink-0 rounded-lg px-4 py-2 text-sm font-bold whitespace-nowrap text-white sm:ml-4" style={{ background: BLUE }}>
-            Ver planes
-          </a>
+          <nav className="ml-auto flex items-center gap-1 sm:gap-2">
+            {user && canEnter && (
+              <Link href="/inicio" className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold text-white hover:bg-white/10">
+                <LayoutDashboard className="size-4" /> <span className="hidden sm:inline">Ir a mi panel</span>
+              </Link>
+            )}
+            {!canEnter && (
+              <Link href="/kit-acceso" className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white">
+                <KeyRound className="size-4" /> <span className="hidden sm:inline">Tengo un código</span>
+              </Link>
+            )}
+            {user ? (
+              <form action={signOut}>
+                <button className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white">
+                  <LogOut className="size-4" /> <span className="hidden sm:inline">Cerrar sesión</span>
+                </button>
+              </form>
+            ) : (
+              <Link href="/login" className="rounded-lg px-2.5 py-2 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white">Iniciar sesión</Link>
+            )}
+            <a href="#planes" className="shrink-0 rounded-lg px-4 py-2 text-sm font-bold whitespace-nowrap text-white" style={{ background: BLUE }}>
+              Ver planes
+            </a>
+          </nav>
         </div>
       </header>
 

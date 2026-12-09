@@ -45,6 +45,10 @@ export type WinningProduct = {
   suggested_price: number | null;
   compare_price: number | null;
   est_sales: string | null;
+  units_sold: number | null;
+  revenue: number | null;
+  stock: number | null;
+  source: "manual" | "dropkiller" | "dropi" | "hoja";
   active_ads: number | null;
   days_running: number | null;
   trend: "subiendo" | "estable" | "bajando" | null;

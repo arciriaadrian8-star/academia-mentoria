@@ -3,6 +3,9 @@ import { Package, TrendingDown, TrendingUp } from "lucide-react";
 import { formatMoney, markup, salePrice, TRENDS, type WinningProduct } from "@/lib/winning";
 import { cn } from "@/lib/utils";
 
+const SOURCE_LABEL = { dropkiller: "DropKiller", dropi: "Dropi", hoja: "Hoja de cálculo", manual: "Mentor" } as const;
+const compact = (n: number) => new Intl.NumberFormat("es", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+
 function scoreTone(score: number) {
   return score >= 75 ? "bg-emerald-600" : score >= 55 ? "bg-amber-500" : "bg-zinc-500";
 }
@@ -54,12 +57,31 @@ export function ProductCard({ p, dropCountry }: { p: WinningProduct; dropCountry
             <p className="text-sm font-semibold tabular-nums">{mk ? `${mk.toFixed(1)}x` : "—"}</p>
           </div>
         </div>
-        {(p.est_sales || p.active_ads || p.days_running) && (
+        {(p.units_sold || p.revenue || p.stock) ? (
+          <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg bg-brand/5 p-2">
+              <p className="text-[11px] text-zinc-500">Ventas</p>
+              <p className="text-sm font-bold tabular-nums text-brand">{p.units_sold ? compact(p.units_sold) : "—"}</p>
+            </div>
+            <div className="rounded-lg bg-brand/5 p-2">
+              <p className="text-[11px] text-zinc-500">Facturación</p>
+              <p className="text-sm font-bold tabular-nums text-brand">{p.revenue ? compact(p.revenue) : "—"}</p>
+            </div>
+            <div className="rounded-lg bg-brand/5 p-2">
+              <p className="text-[11px] text-zinc-500">Stock</p>
+              <p className="text-sm font-bold tabular-nums text-brand">{p.stock ? compact(p.stock) : "—"}</p>
+            </div>
+          </div>
+        ) : null}
+        {(p.active_ads || p.days_running || (!p.units_sold && p.est_sales)) && (
           <p className="mt-2 text-xs text-zinc-500">
-            {[p.est_sales, p.active_ads ? `${p.active_ads} anuncios activos` : null, p.days_running ? `${p.days_running} días pautándose` : null]
+            {[!p.units_sold ? p.est_sales : null, p.active_ads ? `${p.active_ads} anuncios activos` : null, p.days_running ? `${p.days_running} días pautándose` : null]
               .filter(Boolean)
               .join(" · ")}
           </p>
+        )}
+        {p.source && p.source !== "manual" && (
+          <p className="mt-2 text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">Datos: {SOURCE_LABEL[p.source]}</p>
         )}
       </div>
     </Link>

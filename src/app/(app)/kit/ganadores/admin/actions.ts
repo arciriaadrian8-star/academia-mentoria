@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { COUNTRIES } from "@/lib/kit";
 import { safeUrl, str, strOrNull } from "@/lib/utils";
+import { parseWinningImport } from "@/lib/winningImport";
 
 const country = (raw: string) => (COUNTRIES.includes(raw as (typeof COUNTRIES)[number]) ? raw : "Colombia");
 const money = (raw: string | null) => {
@@ -18,6 +19,7 @@ const int = (raw: string | null, max: number) => {
   return Number.isFinite(n) ? Math.min(Math.max(n, 0), max) : null;
 };
 const TRENDS = ["subiendo", "estable", "bajando"];
+const SOURCES = ["manual", "dropkiller", "dropi", "hoja"];
 
 function refresh(dropId?: string) {
   revalidatePath("/kit/ganadores");
@@ -106,25 +108,27 @@ export async function saveProduct(formData: FormData) {
   refresh(dropId);
 }
 
-/** «Pegar varios»: una línea por producto → Nombre | costo | precio | url proveedor. */
+/**
+ * «Importar»: filas copiadas o exportadas de DropKiller, Dropi o una hoja de cálculo.
+ * Reconoce las columnas por su nombre; sin encabezados usa Nombre | costo | precio | url.
+ */
 export async function bulkAdd(formData: FormData) {
   const { supabase } = await requireStaff();
   const dropId = str(formData, "drop_id");
+  const source = SOURCES.includes(str(formData, "source")) ? str(formData, "source") : "manual";
   const { count } = await supabase.from("winning_products").select("id", { count: "exact", head: true }).eq("drop_id", dropId);
-  const rows = str(formData, "lines")
-    .split(/\r?\n/)
-    .map((l) => l.split(/\s*[|\t;]\s*/).map((x) => x.trim()))
-    .filter((parts) => parts[0] && parts[0].length >= 2)
-    .slice(0, 30)
-    .map((parts, i) => ({
-      drop_id: dropId,
-      position: (count ?? 0) + i + 1,
-      name: parts[0].slice(0, 120),
-      supplier_cost: money(parts[1] ?? null),
-      suggested_price: money(parts[2] ?? null),
-      supplier_url: safeUrl(parts[3] ?? null)?.slice(0, 600) ?? null,
-    }));
-  if (rows.length) await supabase.from("winning_products").insert(rows);
+  const { products } = parseWinningImport(str(formData, "lines"), 50);
+  const rows = products.map((p, i) => ({
+    ...p,
+    drop_id: dropId,
+    position: (count ?? 0) + i + 1,
+    source,
+    est_sales: p.units_sold ? `${p.units_sold.toLocaleString("es")} ventas` : null,
+  }));
+  if (rows.length) {
+    const { error } = await supabase.from("winning_products").insert(rows);
+    if (error) throw new Error(`No se pudieron importar los productos: ${error.message}`);
+  }
   refresh(dropId);
 }
 

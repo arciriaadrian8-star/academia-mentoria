@@ -73,8 +73,8 @@ export default async function WinningProductPage({ params }: { params: Promise<{
         <Stat label="Precio ÷ costo" value={mk ? `${mk.toFixed(1)}x` : "—"} tone={mk ? (mk >= 3 ? "good" : "warn") : undefined} note="En contra entrega busca 3x o más" />
         <Stat
           label="Señales del mercado"
-          value={p.est_sales || (p.active_ads ? `${p.active_ads} anuncios` : "—")}
-          note={[p.active_ads && p.est_sales ? `${p.active_ads} anuncios activos` : null, p.days_running ? `${p.days_running} días pautándose` : null].filter(Boolean).join(" · ") || undefined}
+          value={p.units_sold ? `${p.units_sold.toLocaleString("es")} ventas` : p.est_sales || (p.active_ads ? `${p.active_ads} anuncios` : "—")}
+          note={[p.revenue ? `Facturación ${formatMoney(p.revenue, country)}` : null, p.stock ? `Stock ${p.stock.toLocaleString("es")}` : null, p.active_ads && (p.est_sales || p.units_sold) ? `${p.active_ads} anuncios activos` : null, p.days_running ? `${p.days_running} días pautándose` : null].filter(Boolean).join(" · ") || undefined}
         />
       </div>
 

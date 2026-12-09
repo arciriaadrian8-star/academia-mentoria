@@ -19,7 +19,17 @@ import { requireKit } from "@/lib/auth";
 import { progressOf, type CreativesResult } from "@/lib/creatives";
 import { getPointsBalance, LANDING_TOOL_NAME } from "@/lib/landing";
 import { ROADMAP_KEYS } from "@/lib/roadmap";
-import { KitHome, type Step, type StepStatus, type Tool } from "./KitHome";
+import { KitHome, type Agent, type Step, type StepStatus, type Tool } from "./KitHome";
+
+const AGENTS: Agent[] = [
+  { href: "/kit/ganadores", name: "Cazador de productos", role: "Productos ganadores con datos y estrategia", ask: "¿Qué producto lanzo esta semana y a qué precio?", icon: Trophy, color: "bg-amber-500", live: true },
+  { href: "/kit/landing", name: "Arquitecto de landings", role: "Tu página de Shopify completa", ask: "Hazme la landing de este producto con mi oferta 1·2·3.", icon: LayoutTemplate, color: "bg-blue-600", live: true },
+  { href: "/kit/video-ia", name: "Guionista de anuncios", role: "Copia lo que funciona de un video ganador", ask: "Mira este anuncio y escríbeme mi guion con prompts.", icon: Wand2, color: "bg-fuchsia-600", live: true },
+  { href: "/kit/creativos", name: "Director creativo", role: "Ángulos, imágenes y videos para pautar", ask: "Dame 5 ángulos e imágenes para mi producto.", icon: Megaphone, color: "bg-violet-600", live: true },
+  { href: "/kit/respuestas", name: "Cerrador de ventas", role: "Responde comentarios y objeciones", ask: "Un cliente dice que está caro, ¿qué le respondo?", icon: MessagesSquare, color: "bg-emerald-600", live: true },
+  { href: "/kit/campanas", name: "Analista de campañas", role: "Decide si escalar, optimizar o apagar", ask: "Con estos números, ¿escalo o apago la campaña?", icon: BarChart3, color: "bg-sky-600" },
+  { href: "/kit/pedidos", name: "Jefe de logística", role: "Utilidad real, novedades y entregas", ask: "¿Cuánto gané de verdad y qué pedidos salvo hoy?", icon: PackageSearch, color: "bg-orange-600" },
+];
 
 /** Las herramientas con `kitOnly` son las que ven las cuentas «Solo Kit» (acceso con código). */
 const TOOLS: Tool[] = [
@@ -233,6 +243,13 @@ export default async function KitPage({ searchParams }: { searchParams: Promise<
       accessUntil={profile.access_until ?? null}
       progress={progress}
       tools={tools}
+      agents={AGENTS}
+      stats={[
+        { label: "Landings creadas", value: nLandings, href: "/kit/landing" },
+        { label: "Sets de creativos", value: nCreatives, href: "/kit/creativos" },
+        { label: "Guiones IA", value: nScripts, href: "/kit/video-ia" },
+        { label: "Pedidos analizados", value: nOrders, href: "/kit/pedidos" },
+      ]}
       bienvenido={Boolean(bienvenido)}
       renovado={Boolean(renovado)}
     />

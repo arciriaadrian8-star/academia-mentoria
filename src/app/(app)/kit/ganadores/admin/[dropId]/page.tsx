@@ -141,16 +141,24 @@ export default async function WinningDropAdmin({ params }: { params: Promise<{ d
           </details>
 
           <form action={bulkAdd} className="card space-y-3 p-5">
-            <p className="flex items-center gap-2 font-semibold"><ClipboardPaste className="size-4 text-brand" /> Pegar varios</p>
+            <p className="flex items-center gap-2 font-semibold"><ClipboardPaste className="size-4 text-brand" /> Importar desde DropKiller o Dropi</p>
             <input type="hidden" name="drop_id" value={d.id} />
+            <select name="source" className="input" defaultValue="dropkiller">
+              <option value="dropkiller">DropKiller</option>
+              <option value="dropi">Dropi</option>
+              <option value="hoja">Excel / Google Sheets</option>
+              <option value="manual">Mi propia lista</option>
+            </select>
             <textarea
               name="lines"
-              rows={6}
+              rows={7}
               className="input font-mono text-xs"
-              placeholder={"Un producto por línea:\nNombre | costo | precio | url proveedor\nMasajeador de cuello | 32000 | 99900 | https://…"}
+              placeholder={"Pega aquí la tabla con sus encabezados, por ejemplo:\nProducto\tImagen\tPrecio proveedor\tPrecio venta\tVentas\tFacturación\tStock\tLink\nMasajeador de cuello\thttps://…jpg\t32000\t99900\t1245\t124000000\t3200\thttps://…"}
             />
-            <p className="hint">También funciona copiando filas de Excel o Google Sheets (columnas separadas por tabulación).</p>
-            <SubmitButton className="btn-secondary btn-sm w-full" pendingText="Agregando…">Agregar todos</SubmitButton>
+            <p className="hint">
+              Copia la tabla de DropKiller (o el CSV que exportes) con los encabezados y pégala. Reconozco solas las columnas de nombre, imagen, costo, precio, ventas, facturación, stock, categoría, anuncios, días, tendencia y links. Sin encabezados: Nombre | costo | precio | url proveedor. Hasta 50 por vez.
+            </p>
+            <SubmitButton className="btn-secondary btn-sm w-full" pendingText="Importando…">Importar productos</SubmitButton>
           </form>
 
           <details className="card p-5">

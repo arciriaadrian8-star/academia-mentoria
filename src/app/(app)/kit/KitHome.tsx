@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Coins, Route, type LucideIcon } from "lucide-react";
+import { ArrowRight, Bot, CheckCircle2, Coins, Route, type LucideIcon } from "lucide-react";
 import { formatAccessDate } from "@/lib/accessCodes";
 import type { PointsBalance } from "@/lib/landing";
 import { FormMessage } from "@/components/FormMessage";
@@ -17,6 +17,7 @@ export type Step = {
   primary: { href: string; label: string };
   secondary?: { href: string; label: string };
 };
+export type Agent = { href: string; name: string; role: string; ask: string; icon: LucideIcon; color: string; live?: boolean };
 export type Tool = { href: string; title: string; text: string; icon: LucideIcon; tag: string; kitOnly?: boolean };
 
 const STATUS_STYLE: Record<StepStatus, { chip: string; label: string }> = {
@@ -36,9 +37,13 @@ export function KitHome({
   accessUntil,
   progress,
   tools,
+  agents,
+  stats,
   bienvenido,
   renovado,
 }: {
+  agents: Agent[];
+  stats: { label: string; value: number; href: string }[];
   steps: Step[];
   completed: number;
   firstName: string;
@@ -96,6 +101,56 @@ export function KitHome({
         </div>
       </section>
 
+      <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {stats.map((st) => (
+          <Link key={st.label} href={st.href} className="card p-4 transition hover:shadow-md">
+            <p className="text-2xl font-extrabold tabular-nums">{st.value}</p>
+            <p className="text-xs font-medium text-zinc-500">{st.label}</p>
+          </Link>
+        ))}
+      </section>
+
+      <section className="mb-8 overflow-hidden rounded-2xl bg-[#070B1A] p-5 text-white shadow-lg sm:p-7">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-blue-300 uppercase">
+              <Bot className="size-4" /> Tu equipo de IA
+            </p>
+            <h2 className="mt-1 text-xl font-bold sm:text-2xl">Agentes de IA que trabajan por ti</h2>
+            <p className="mt-1 max-w-xl text-sm text-slate-400">Cada agente hace una parte del negocio. Ábrelo, dale tu producto y te entrega el trabajo listo.</p>
+          </div>
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {agents.map(({ href, name, role, ask, icon: Icon, color, live }) => (
+            <Link
+              key={href}
+              href={href}
+              className="group flex flex-col rounded-xl border border-white/10 bg-white/[0.04] p-4 transition hover:-translate-y-0.5 hover:border-blue-400/50 hover:bg-white/[0.07]"
+            >
+              <div className="flex items-center gap-3">
+                <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl text-white shadow ${color}`}>
+                  <Icon className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate font-bold">{name}</p>
+                  <p className="truncate text-xs text-slate-400">{role}</p>
+                </div>
+                {live && (
+                  <span className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                    <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> IA
+                  </span>
+                )}
+              </div>
+              <p className="mt-3 flex-1 rounded-lg bg-black/30 px-3 py-2 text-xs text-slate-300 italic">“{ask}”</p>
+              <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-blue-300 group-hover:text-white">
+                Abrir agente <ArrowRight className="size-3.5" />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <h2 className="mb-3 text-lg font-bold">Tu camino al primer pedido</h2>
       <ol className="mb-10 space-y-3">
         {steps.map(({ n, title, text, icon: Icon, status: st, detail, progress: pr, primary, secondary }) => (
           <li

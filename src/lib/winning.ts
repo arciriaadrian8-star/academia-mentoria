@@ -32,6 +32,22 @@ export type WinningDrop = {
   created_at: string;
 };
 
+/** Un anuncio real que está vendiendo el producto (datos de DropKiller). */
+export type WinningAd = {
+  source: "META" | "TIKTOK";
+  external_id: string;
+  image: string | null;
+  video: string | null;
+  days: number;
+  advertiser: string;
+  title: string;
+};
+
+const AD_CDN = "https://cdndropkiller.com/";
+export const adMedia = (path: string | null) => (path ? (path.startsWith("http") ? path : AD_CDN + path) : null);
+export const adLibraryUrl = (ad: WinningAd) =>
+  ad.source === "TIKTOK" ? null : `https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=ALL&id=${ad.external_id}`;
+
 export type WinningProduct = {
   id: string;
   drop_id: string;
@@ -45,7 +61,14 @@ export type WinningProduct = {
   suggested_price: number | null;
   compare_price: number | null;
   est_sales: string | null;
+  /** Ventas de los últimos 7 días. */
   units_sold: number | null;
+  /** Ventas de los últimos 30 días. */
+  sold_30d: number | null;
+  dropi_id: string | null;
+  provider_name: string | null;
+  provider_verified: boolean;
+  winning_ads: WinningAd[] | null;
   revenue: number | null;
   stock: number | null;
   source: "manual" | "dropkiller" | "dropi" | "hoja";

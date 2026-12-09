@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Clapperboard, ExternalLink, LayoutTemplate, ListChecks, Megaphone, Package, Target, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BadgeCheck, Clapperboard, ExternalLink, LayoutTemplate, ListChecks, Megaphone, Package, Target, Users } from "lucide-react";
 import { requireKit } from "@/lib/auth";
 import { formatMoney, markup, salePrice, TRENDS, type WinningDrop, type WinningProduct } from "@/lib/winning";
 import { cn } from "@/lib/utils";
 import { Stat } from "@/components/kit/KitUI";
 import { CopyButton } from "@/components/CopyButton";
 import { CalcButton } from "../ProductActions";
+import { AdsGallery } from "../AdsGallery";
 
 export default async function WinningProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -59,7 +60,7 @@ export default async function WinningProductPage({ params }: { params: Promise<{
               )}
               {p.reference_url && (
                 <a href={p.reference_url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
-                  <Clapperboard className="size-4" /> Anuncio de referencia
+                  <Clapperboard className="size-4" /> {p.source === "dropkiller" ? "Ver en DropKiller" : "Anuncio de referencia"}
                 </a>
               )}
             </div>
@@ -72,11 +73,38 @@ export default async function WinningProductPage({ params }: { params: Promise<{
         <Stat label="Precio de venta" value={formatMoney(price, country)} note={p.compare_price ? `Tachado: ${formatMoney(p.compare_price, country)}` : undefined} />
         <Stat label="Precio ÷ costo" value={mk ? `${mk.toFixed(1)}x` : "—"} tone={mk ? (mk >= 3 ? "good" : "warn") : undefined} note="En contra entrega busca 3x o más" />
         <Stat
-          label="Señales del mercado"
-          value={p.units_sold ? `${p.units_sold.toLocaleString("es")} ventas` : p.est_sales || (p.active_ads ? `${p.active_ads} anuncios` : "—")}
-          note={[p.revenue ? `Facturación ${formatMoney(p.revenue, country)}` : null, p.stock ? `Stock ${p.stock.toLocaleString("es")}` : null, p.active_ads && (p.est_sales || p.units_sold) ? `${p.active_ads} anuncios activos` : null, p.days_running ? `${p.days_running} días pautándose` : null].filter(Boolean).join(" · ") || undefined}
+          label="Ventas 7 días / 30 días"
+          value={p.units_sold || p.sold_30d ? `${(p.units_sold ?? 0).toLocaleString("es")} / ${(p.sold_30d ?? 0).toLocaleString("es")}` : p.est_sales || "—"}
+          note={[p.revenue ? `Facturación 7d ${formatMoney(p.revenue, country)}` : null, p.stock ? `Stock ${p.stock.toLocaleString("es")}` : null, p.active_ads ? `${p.active_ads} competidores pautando` : null].filter(Boolean).join(" · ") || undefined}
         />
       </div>
+
+      {(p.dropi_id || p.provider_name) && (
+        <section className="card mb-6 flex flex-wrap items-center justify-between gap-3 p-4">
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">Proveedor en Dropi</p>
+            <p className="mt-0.5 flex items-center gap-1.5 font-semibold">
+              {p.provider_name ?? "—"}
+              {p.provider_verified && (
+                <span className="chip bg-sky-50 text-sky-700"><BadgeCheck className="size-3.5" /> Verificado</span>
+              )}
+            </p>
+          </div>
+          {p.dropi_id && (
+            <div className="flex items-center gap-2">
+              <span className="rounded-lg bg-zinc-100 px-3 py-1.5 font-mono text-sm font-bold">ID {p.dropi_id}</span>
+              <CopyButton text={p.dropi_id} label="Copiar ID" />
+              {p.supplier_url && (
+                <a href={p.supplier_url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
+                  <ExternalLink className="size-4" /> Abrir en Dropi
+                </a>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {(p.source === "dropkiller" || (p.winning_ads?.length ?? 0) > 0) && <AdsGallery ads={p.winning_ads ?? []} competitors={p.active_ads} />}
 
       {p.mentor_notes && (
         <section className="card mb-6 border-l-4 border-l-brand p-5">

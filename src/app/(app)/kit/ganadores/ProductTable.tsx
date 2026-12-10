@@ -176,8 +176,10 @@ export function ProductTable({ products, dropCountry }: { products: WinningProdu
                                 <Megaphone className="mr-0.5 inline size-3.5 text-brand" /> {ads.length}
                               </span>
                             </span>
-                          ) : (
+                          ) : p.active_ads === 0 ? (
                             <span className="chip bg-emerald-50 text-emerald-700">Virgen</span>
+                          ) : (
+                            <span className="text-xs text-zinc-400">Ver en Meta</span>
                           )}
                         </td>
                       </tr>

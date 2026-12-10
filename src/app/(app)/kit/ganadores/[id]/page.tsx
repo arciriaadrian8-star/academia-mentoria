@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowLeft, BadgeCheck, Clapperboard, ExternalLink, LayoutTemplate, ListChecks, Megaphone, Package, Target, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BadgeCheck, BarChart3, Clapperboard, ExternalLink, LayoutTemplate, ListChecks, Megaphone, Package, Target, Users } from "lucide-react";
 import { requireKit } from "@/lib/auth";
-import { formatMoney, markup, salePrice, TRENDS, type WinningDrop, type WinningProduct } from "@/lib/winning";
+import { compactNumber, formatMoney, markup, salePrice, shortDate, TRENDS, type WinningDrop, type WinningProduct } from "@/lib/winning";
 import { cn } from "@/lib/utils";
 import { Stat } from "@/components/kit/KitUI";
 import { CopyButton } from "@/components/CopyButton";
 import { CalcButton } from "../ProductActions";
 import { AdsGallery } from "../AdsGallery";
+import { SalesChart } from "../SalesChart";
 
 export default async function WinningProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -72,12 +73,29 @@ export default async function WinningProductPage({ params }: { params: Promise<{
         <Stat label="Costo proveedor" value={formatMoney(p.supplier_cost, country)} />
         <Stat label="Precio de venta" value={formatMoney(price, country)} note={p.compare_price ? `Tachado: ${formatMoney(p.compare_price, country)}` : undefined} />
         <Stat label="Precio ÷ costo" value={mk ? `${mk.toFixed(1)}x` : "—"} tone={mk ? (mk >= 3 ? "good" : "warn") : undefined} note="En contra entrega busca 3x o más" />
-        <Stat
-          label="Ventas 7 días / 30 días"
-          value={p.units_sold || p.sold_30d ? `${(p.units_sold ?? 0).toLocaleString("es")} / ${(p.sold_30d ?? 0).toLocaleString("es")}` : p.est_sales || "—"}
-          note={[p.revenue ? `Facturación 7d ${formatMoney(p.revenue, country)}` : null, p.stock ? `Stock ${p.stock.toLocaleString("es")}` : null, p.active_ads ? `${p.active_ads} competidores pautando` : null].filter(Boolean).join(" · ") || undefined}
-        />
+        <Stat label="Ventas 7 días" value={p.units_sold ? p.units_sold.toLocaleString("es") : p.est_sales || "—"} tone={p.units_sold ? "good" : undefined} note={p.trend ? `Tendencia: ${trend?.label.toLowerCase()}` : undefined} />
       </div>
+
+      {(p.sold_30d || p.revenue || p.total_sold) ? (
+        <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Stat label="Ventas 30 días" value={p.sold_30d ? p.sold_30d.toLocaleString("es") : "—"} />
+          <Stat label="Facturación 7 días" value={p.revenue ? formatMoney(p.revenue, country) : "—"} note={p.billing_30d ? `30 días: ${formatMoney(p.billing_30d, country)}` : undefined} />
+          <Stat label="Vendidas desde que salió" value={p.total_sold ? compactNumber(p.total_sold) : "—"} note={p.first_seen ? `En Dropi desde el ${shortDate(p.first_seen)} ${p.first_seen.slice(0, 4)}` : undefined} />
+          <Stat label="Stock del proveedor" value={p.stock ? p.stock.toLocaleString("es") : "—"} tone={p.stock != null && p.stock < 300 ? "warn" : undefined} note={p.stock != null && p.stock < 300 ? "Poco stock: confirma antes de pautar" : undefined} />
+        </div>
+      ) : null}
+
+      {(p.sales_history?.length ?? 0) > 1 && (
+        <section className="card mb-6 p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-bold">
+              <BarChart3 className="size-5 text-brand" /> Ventas por día
+            </h2>
+            <span className="chip bg-zinc-900 text-white">Datos: DropKiller</span>
+          </div>
+          <SalesChart data={p.sales_history!} />
+        </section>
+      )}
 
       {(p.dropi_id || p.provider_name) && (
         <section className="card mb-6 flex flex-wrap items-center justify-between gap-3 p-4">

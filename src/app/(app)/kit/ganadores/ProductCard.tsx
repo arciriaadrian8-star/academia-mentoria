@@ -97,9 +97,9 @@ export function ProductCard({ p, dropCountry }: { p: WinningProduct; dropCountry
             </span>
           </div>
         )}
-        {(p.active_ads || p.days_running || (!p.units_sold && p.est_sales)) && (
+        {((p.active_ads && !ads.length) || p.days_running || (!p.units_sold && p.est_sales)) && (
           <p className="mt-2 text-xs text-zinc-500">
-            {[!p.units_sold ? p.est_sales : null, p.active_ads ? `${p.active_ads} competidores pautando` : null, p.days_running ? `${p.days_running} días pautándose` : null]
+            {[!p.units_sold ? p.est_sales : null, p.active_ads && !ads.length ? `${p.active_ads} competidores pautando` : null, p.days_running ? `${p.days_running} días pautándose` : null]
               .filter(Boolean)
               .join(" · ")}
           </p>

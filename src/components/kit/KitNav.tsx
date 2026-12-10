@@ -30,7 +30,8 @@ const GROUPS: Group[] = [
   {
     title: "Investigar",
     items: [
-      { href: "/kit/ganadores", label: "Productos ganadores", icon: Trophy, badge: "Nuevo" },
+      { href: "/kit/ganadores", label: "Productos ganadores", icon: Trophy, badge: "Top 30" },
+      { href: "/kit/ganadores/anuncios", label: "Biblioteca de anuncios", icon: Megaphone, badge: "Nuevo" },
       { href: "/kit/producto", label: "Evaluador de producto", icon: ScanSearch },
     ],
   },
@@ -69,7 +70,9 @@ const GROUPS: Group[] = [
 ];
 
 function isActive(pathname: string, href: string) {
-  return href === "/kit" ? pathname === "/kit" : pathname === href || pathname.startsWith(href + "/");
+  if (href === "/kit") return pathname === "/kit";
+  if (href === "/kit/ganadores" && pathname.startsWith("/kit/ganadores/anuncios")) return false;
+  return pathname === href || pathname.startsWith(href + "/");
 }
 
 /** Navegación propia del Kit COD: cada herramienta en su sección, como un panel de software. */

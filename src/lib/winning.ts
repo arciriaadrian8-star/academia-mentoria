@@ -41,7 +41,16 @@ export type WinningAd = {
   days: number;
   advertiser: string;
   title: string;
+  cta?: string | null;
+  /** Dominio de la tienda a la que lleva el anuncio. */
+  landing?: string | null;
+  /** Fecha en que empezó a pautarse (YYYY-MM-DD). */
+  start?: string | null;
+  status?: "active" | "inactive";
 };
+
+/** Ventas de un día (historial de DropKiller). */
+export type SalesPoint = { d: string; u: number };
 
 const AD_CDN = "https://cdndropkiller.com/";
 export const adMedia = (path: string | null) => (path ? (path.startsWith("http") ? path : AD_CDN + path) : null);
@@ -69,7 +78,12 @@ export type WinningProduct = {
   provider_name: string | null;
   provider_verified: boolean;
   winning_ads: WinningAd[] | null;
+  /** Facturación de los últimos 7 días. */
   revenue: number | null;
+  billing_30d: number | null;
+  total_sold: number | null;
+  first_seen: string | null;
+  sales_history: SalesPoint[] | null;
   stock: number | null;
   source: "manual" | "dropkiller" | "dropi" | "hoja";
   active_ads: number | null;
@@ -129,3 +143,9 @@ export const isMissingTable = (error: { code?: string; message?: string } | null
 export function isStale(p: Pick<WinningProduct, "strategy_status" | "strategy_started_at">) {
   return p.strategy_status === "procesando" && (!p.strategy_started_at || Date.now() - new Date(p.strategy_started_at).getTime() > 5 * 60 * 1000);
 }
+
+export const compactNumber = (n: number) => new Intl.NumberFormat("es", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+
+/** Fecha corta en español: «9 dic». */
+export const shortDate = (iso: string) =>
+  new Intl.DateTimeFormat("es", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso.length === 10 ? iso + "T00:00:00Z" : iso));

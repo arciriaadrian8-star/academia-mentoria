@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { ArrowLeft, Flame, Settings } from "lucide-react";
+import { ArrowLeft, Flame, Megaphone, Settings } from "lucide-react";
 import { requireKit } from "@/lib/auth";
-import { isMissingTable, WINNING_TOOL_NAME, type WinningDrop, type WinningProduct } from "@/lib/winning";
+import { compactNumber, formatMoney, isMissingTable, WINNING_TOOL_NAME, type WinningDrop, type WinningProduct } from "@/lib/winning";
 import { cn } from "@/lib/utils";
 import { EmptyState, PageHeader } from "@/components/PageHeader";
-import { ProductCard } from "./ProductCard";
+import { ProductTable } from "./ProductTable";
 
-export default async function WinningProductsPage({ searchParams }: { searchParams: Promise<{ semana?: string; categoria?: string; pais?: string }> }) {
-  const { semana, categoria, pais } = await searchParams;
+export default async function WinningProductsPage({ searchParams }: { searchParams: Promise<{ semana?: string }> }) {
+  const { semana } = await searchParams;
   const { supabase, isStaff } = await requireKit();
 
   const { data: dropsData, error } = await supabase
@@ -32,20 +32,10 @@ export default async function WinningProductsPage({ searchParams }: { searchPara
     const { data } = await supabase.from("winning_products").select("*").eq("drop_id", drop.id).order("position").order("created_at");
     products = (data ?? []) as WinningProduct[];
   }
-  const categories = [...new Set(products.map((p) => p.category).filter((c): c is string => Boolean(c)))].sort();
-  const countries = [...new Set(products.map((p) => p.country ?? drop?.country).filter((c): c is string => Boolean(c)))].sort();
-  const shown = products.filter((p) => (!categoria || p.category === categoria) && (!pais || (p.country ?? drop?.country) === pais));
-  const link = (params: Record<string, string | undefined>) => {
-    const q = new URLSearchParams();
-    const merged = {
-      semana: drop?.id === defaultDrop?.id ? undefined : drop?.id,
-      categoria,
-      pais,
-      ...params,
-    };
-    for (const [k, v] of Object.entries(merged)) if (v) q.set(k, v);
-    const s = q.toString();
-    return `/kit/ganadores${s ? `?${s}` : ""}`;
+  const totals = {
+    sold: products.reduce((a, p) => a + (p.units_sold ?? 0), 0),
+    billing: products.reduce((a, p) => a + Number(p.revenue ?? 0), 0),
+    ads: products.reduce((a, p) => a + (p.winning_ads?.length ?? 0), 0),
   };
 
   return (
@@ -57,6 +47,9 @@ export default async function WinningProductsPage({ searchParams }: { searchPara
         title={WINNING_TOOL_NAME}
         description="Los productos que elige tu mentor cada semana, con métricas y la estrategia lista. Un clic y armas la landing, los creativos y tus números."
       >
+        <Link href="/kit/ganadores/anuncios" className="btn btn-primary btn-sm">
+          <Megaphone className="size-3.5" /> Biblioteca de anuncios
+        </Link>
         {isStaff && (
           <Link href="/kit/ganadores/admin" className="btn btn-secondary btn-sm">
             <Settings className="size-3.5" /> Administrar productos
@@ -114,6 +107,20 @@ export default async function WinningProductsPage({ searchParams }: { searchPara
                     {products.length} productos · {drop.country}
                   </p>
                   {drop.notes && <p className="mt-3 max-w-2xl text-sm whitespace-pre-wrap text-zinc-700">{drop.notes}</p>}
+                  {totals.sold > 0 && (
+                    <dl className="mt-4 flex flex-wrap gap-2 text-sm">
+                      {[
+                        ["Unidades vendidas 7d", compactNumber(totals.sold)],
+                        ["Facturación 7d", formatMoney(totals.billing, drop.country)],
+                        ["Anuncios para inspirarte", String(totals.ads)],
+                      ].map(([k, v]) => (
+                        <div key={k} className="rounded-xl bg-white/80 px-3 py-2 ring-1 ring-zinc-200">
+                          <dt className="text-xs text-zinc-500">{k}</dt>
+                          <dd className="font-bold tabular-nums">{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
                 </div>
                 {older.length > 0 && (
                   <details className="relative">
@@ -135,45 +142,7 @@ export default async function WinningProductsPage({ searchParams }: { searchPara
             </div>
           </section>
 
-          {(categories.length > 1 || countries.length > 1) && (
-            <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-              <Link
-                href={link({ categoria: undefined, pais: undefined })}
-                className={cn("chip py-1", !categoria && !pais ? "bg-brand text-white" : "bg-white text-zinc-700 ring-1 ring-zinc-200")}
-              >
-                Todos
-              </Link>
-              {categories.map((c) => (
-                <Link
-                  key={c}
-                  href={link({ categoria: c })}
-                  className={cn("chip py-1", categoria === c ? "bg-brand text-white" : "bg-white text-zinc-700 ring-1 ring-zinc-200")}
-                >
-                  {c}
-                </Link>
-              ))}
-              {countries.length > 1 &&
-                countries.map((c) => (
-                  <Link
-                    key={c}
-                    href={link({ pais: c })}
-                    className={cn("chip py-1", pais === c ? "bg-zinc-900 text-white" : "bg-white text-zinc-700 ring-1 ring-zinc-200")}
-                  >
-                    {c}
-                  </Link>
-                ))}
-            </div>
-          )}
-
-          {shown.length === 0 ? (
-            <EmptyState title="No hay productos con ese filtro" />
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {shown.map((p) => (
-                <ProductCard key={p.id} p={p} dropCountry={drop.country} />
-              ))}
-            </div>
-          )}
+          {products.length === 0 ? <EmptyState title="Esta selección aún no tiene productos" /> : <ProductTable products={products} dropCountry={drop.country} />}
           <p className="mt-6 text-xs text-zinc-500">
             Las métricas son la selección y el análisis de tu mentor; úsalas como punto de partida y valida siempre con tus propios números antes de escalar.
           </p>

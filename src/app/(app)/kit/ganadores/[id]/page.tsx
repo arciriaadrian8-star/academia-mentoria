@@ -122,7 +122,7 @@ export default async function WinningProductPage({ params }: { params: Promise<{
         </section>
       )}
 
-      {(p.source === "dropkiller" || (p.winning_ads?.length ?? 0) > 0) && <AdsGallery ads={p.winning_ads ?? []} competitors={p.active_ads} />}
+      {(p.source === "dropkiller" || (p.winning_ads?.length ?? 0) > 0) && <AdsGallery ads={p.winning_ads ?? []} competitors={p.active_ads} name={p.name} country={country} />}
 
       {p.mentor_notes && (
         <section className="card mb-6 border-l-4 border-l-brand p-5">

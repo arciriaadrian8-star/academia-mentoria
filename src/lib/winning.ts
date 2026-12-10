@@ -149,3 +149,11 @@ export const compactNumber = (n: number) => new Intl.NumberFormat("es", { notati
 /** Fecha corta en español: «9 dic». */
 export const shortDate = (iso: string) =>
   new Intl.DateTimeFormat("es", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso.length === 10 ? iso + "T00:00:00Z" : iso));
+
+const ISO: Record<string, string> = { Colombia: "CO", México: "MX", Ecuador: "EC", Panamá: "PA", Perú: "PE", Chile: "CL", Guatemala: "GT", Paraguay: "PY", Argentina: "AR", España: "ES" };
+
+/** Búsqueda en vivo en la biblioteca de anuncios de Meta (gratis, siempre actualizada). */
+export function metaSearchUrl(name: string, country: string | null | undefined) {
+  const q = encodeURIComponent(name.replace(/\s*[·|+].*$/, "").trim());
+  return `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${ISO[country ?? ""] ?? "ALL"}&q=${q}&search_type=keyword_unordered&media_type=all`;
+}

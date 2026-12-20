@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { KeyRound, Layers, Plus, Search, Users, CreditCard } from "lucide-react";
+import { CalendarCheck, KeyRound, Layers, Plus, Search, Users, CreditCard } from "lucide-react";
 import { isKitExpired, requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ROLE_LABELS } from "@/lib/constants";
@@ -36,6 +36,9 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title="Miembros" description="Da acceso a tus alumnos y decide qué contenido ve cada uno.">
+        <Link href="/miembros/control" className="btn btn-secondary">
+          <CalendarCheck className="size-4" /> Control de membresías
+        </Link>
         <Link href="/miembros/membresias" className="btn btn-secondary">
           <CreditCard className="size-4" /> Membresías Nequi
         </Link>

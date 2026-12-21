@@ -23,6 +23,7 @@ export function Header({
 }) {
   const tabs = isKitOnly ? [{ href: "/kit", label: "Kit COD" }, { href: "/calculadoras", label: "Calculadoras" }] : [
     { href: "/inicio", label: "Inicio" },
+    { href: "/mentoria", label: "Mentoría 1 a 1" },
     { href: "/comunidad", label: "Comunidad" },
     { href: "/classroom", label: "Classroom" },
     { href: "/kit", label: "Kit COD" },

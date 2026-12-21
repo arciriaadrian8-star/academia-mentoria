@@ -47,6 +47,9 @@ export interface Settings {
   points_creativos: number;
   /** Respuestas que venden: 3 respuestas a un mensaje de cliente. */
   points_respuestas: number;
+  /** Mentoría 1 a 1: página de reservas de Google Calendar y mensaje de bienvenida. */
+  mentoria_booking_url?: string | null;
+  mentoria_welcome?: string | null;
 }
 
 export interface Course {

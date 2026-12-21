@@ -51,20 +51,20 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
       {ok && <div className="mb-4"><FormMessage success="Ajustes guardados." /></div>}
       {error && <div className="mb-4"><FormMessage error={error} /></div>}
 
-      <h2 className="mb-2 text-sm font-semibold tracking-wide text-zinc-500 uppercase">Lo que ya entró</h2>
+      <h2 className="mb-2 text-sm font-semibold tracking-wide text-zinc-500 uppercase">Lo que ya entró <span className="font-normal normal-case">(estimado con las fechas de pago de cada alumno)</span></h2>
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Total cobrado (histórico, bruto)" value={usd(f.collected.gross)} sub={<>{cop(f.collected.gross, rate)} · {f.collected.payments} pagos</>} />
-        <Kpi label="Total que te quedó (sin comisiones)" value={usd(f.collected.net)} tone="good" sub={<>Comisiones pagadas: {usd(f.collected.fee)}</>} />
-        <Kpi label="Cobrado este mes" value={usd(f.thisMonth.grossUsd)} sub={<>{cop(f.thisMonth.grossUsd, rate)} · {f.thisMonth.payments} pagos</>} />
+        <Kpi label="Total cobrado (estimado, bruto)" value={usd(f.collected.gross)} sub={<>{cop(f.collected.gross, rate)} · {f.collected.payments} pagos</>} />
+        <Kpi label="Te quedó (estimado, sin comisiones)" value={usd(f.collected.net)} tone="good" sub={<>Comisiones pagadas: {usd(f.collected.fee)}</>} />
+        <Kpi label="Cobrado este mes (estimado)" value={usd(f.thisMonth.grossUsd)} sub={<>{cop(f.thisMonth.grossUsd, rate)} · {f.thisMonth.payments} pagos</>} />
         <Kpi label="Falta por entrar este mes" value={usd(f.pending.usd)} sub={<>{f.pending.count} cobros pendientes hasta fin de mes</>} />
       </div>
 
       <h2 className="mb-2 text-sm font-semibold tracking-wide text-zinc-500 uppercase">MRR (ingreso mensual recurrente)</h2>
       <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="MRR bruto" value={usd(f.mrr.gross)} sub={cop(f.mrr.gross, rate)} />
+        <Kpi label="MRR bruto" value={usd(f.mrr.gross)} sub={<>{cop(f.mrr.gross, rate)}{f.counts.expired > 0 && <> · sin los {f.counts.expired} vencidos ({usd(f.mrr.expired)}/mes)</>}</>} />
         <Kpi label="MRR neto (lo que te queda al mes)" value={usd(f.mrr.net)} tone={f.mrr.net >= 0 ? "good" : "bad"} sub={cop(f.mrr.net, rate)} />
-        <Kpi label="Personas pagando" value={String(f.counts.paying)} sub={<>{f.counts.upToDate} al día · {f.counts.overdue} en gracia o vencidos{f.counts.free ? ` · ${f.counts.free} sin precio` : ""}</>} />
-        <Kpi label="MRR en riesgo (en gracia o vencidos)" value={usd(f.mrr.atRisk)} tone={f.mrr.atRisk > 0 ? "bad" : undefined} sub="Cóbrales desde el Control de membresías" />
+        <Kpi label="Personas pagando" value={String(f.counts.paying)} sub={<>{f.counts.upToDate} al día · {f.counts.grace} en gracia · {f.counts.expired} vencidos{f.counts.free ? ` · ${f.counts.free} sin precio` : ""}</>} />
+        <Kpi label="MRR en riesgo (en gracia)" value={usd(f.mrr.atRisk)} tone={f.mrr.atRisk > 0 ? "bad" : undefined} sub={<>Si pagan los vencidos, el MRR sube {usd(f.mrr.expired)}. Cóbrales desde el Control.</>} />
       </div>
       <div className="mb-8 grid gap-3 lg:grid-cols-[1fr_1.4fr]">
         <div className="card p-5 text-sm">

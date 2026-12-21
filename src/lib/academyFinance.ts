@@ -77,7 +77,11 @@ export function computeFinance(members: AcademyMember[], s: FinanceSettings, cop
     row.netUsd += v.gross - v.fee;
     byChannel.set(m.channel, row);
   }
-  const atRiskUsd = overdue.reduce((sum, m) => sum + monthly(m).gross, 0);
+  const grace = paying.filter((m) => m.state === "gracia");
+  const expired = paying.filter((m) => m.state === "vencido");
+  // En riesgo: en gracia (todavía cuentan en el MRR). Fuera del MRR: vencidos hace más de 3 días.
+  const atRiskUsd = grace.reduce((sum, m) => sum + monthly(m).gross, 0);
+  const expiredUsd = expired.reduce((sum, m) => sum + monthly(m).gross, 0);
   const costs = fixedCostsTotal(s);
   const mrrNet = mrrGross - mrrFees - costs;
 
@@ -124,8 +128,8 @@ export function computeFinance(members: AcademyMember[], s: FinanceSettings, cop
   const ltvNet = c > 0 ? (arpu * (1 - feeRate)) / c : null;
 
   return {
-    counts: { active: paying.length + free.length, paying: paying.length, upToDate: paying.length - overdue.length, current: current.length, overdue: overdue.length, free: free.length },
-    mrr: { gross: mrrGross, fees: mrrFees, costs, net: mrrNet, atRisk: atRiskUsd, arpu },
+    counts: { active: paying.length + free.length, paying: paying.length, upToDate: paying.length - overdue.length, grace: grace.length, expired: expired.length, current: current.length, overdue: overdue.length, free: free.length },
+    mrr: { gross: mrrGross, fees: mrrFees, costs, net: mrrNet, atRisk: atRiskUsd, expired: expiredUsd, arpu },
     collected,
     thisMonth,
     pending: { count: pending.length, usd: pendingUsd },

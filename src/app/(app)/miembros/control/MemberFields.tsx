@@ -18,7 +18,7 @@ export function MemberFields({ member }: { member?: AcademyMember }) {
       </div>
       <div>
         <label className="label" htmlFor="whatsapp">WhatsApp</label>
-        <input id="whatsapp" name="whatsapp" maxLength={40} defaultValue={member?.whatsapp ?? ""} placeholder="+57 300 000 0000" className="input" />
+        <input id="whatsapp" name="whatsapp" maxLength={40} defaultValue={member?.whatsapp ?? ""} placeholder="+57 300 000 0000 (con indicativo del país)" className="input" />
       </div>
       <div>
         <label className="label" htmlFor="channel">Paga por</label>

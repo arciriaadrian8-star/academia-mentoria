@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MessageCircle, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowLeft, MessageCircle, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
-  addMonths, channelLabel, formatDay, formatMoney, GRACE_DAYS, memberState, monthsOf, planLabel, reminderMessage,
-  renewalBase, STATE_INFO, stateDetail, todayBogota, whatsappDigits, type AcademyMember, type AcademyMemberPayment,
+  addMonths, channelLabel, formatDay, formatMoney, GRACE_DAYS, isOverdue, memberState, monthsOf, planLabel,
+  renewalBase, STATE_INFO, stateDetail, todayBogota, whatsappLink, type AcademyMember, type AcademyMemberPayment,
 } from "@/lib/academyMembers";
 import { ROLE_LABELS } from "@/lib/constants";
 import type { Role } from "@/lib/types";
@@ -14,8 +14,9 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { FormMessage } from "@/components/FormMessage";
 import { SubmitButton } from "@/components/SubmitButton";
 import {
-  cancelAcademyMember, deleteAcademyMember, deleteAcademyPayment, reactivateAcademyMember, renewAcademyMember, updateAcademyMember,
+  cancelAcademyMember, deleteAcademyMember, deleteAcademyPayment, reactivateAcademyMember, renewAcademyMember, renewPoints, updateAcademyMember,
 } from "../actions";
+import { getPointsBalance } from "@/lib/landing";
 import { MemberFields } from "../MemberFields";
 
 const MONTH_OPTIONS = [1, 2, 3, 6, 12];
@@ -44,7 +45,8 @@ export default async function AcademyMemberPage({
   const info = STATE_INFO[state];
   const base = renewalBase(m.paid_until);
   const defaultMonths = monthsOf(m.interval_days);
-  const wa = whatsappDigits(m.whatsapp);
+  const wa = whatsappLink(m, state);
+  const points = profile?.role === "kit" ? await getPointsBalance(supabase, profile.id) : null;
   const self = `/miembros/control/${m.id}`;
   const totals = payments.reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.currency]: (acc[p.currency] ?? 0) + Number(p.amount) }), {});
 
@@ -63,10 +65,12 @@ export default async function AcademyMemberPage({
           </p>
         </div>
         <span className={cn("chip", info.className)}>{info.label}</span>
-        {wa && (
-          <a href={`https://wa.me/${wa}?text=${encodeURIComponent(reminderMessage(m))}`} target="_blank" rel="noreferrer" className="btn btn-secondary">
-            <MessageCircle className="size-4" /> Recordatorio por WhatsApp
+        {wa ? (
+          <a href={wa} target="_blank" rel="noreferrer" className={cn("btn", isOverdue(state) ? "bg-emerald-600 text-white hover:bg-emerald-700" : "btn-secondary")}>
+            <MessageCircle className="size-4" /> {isOverdue(state) ? "Cobrar por WhatsApp" : "Recordatorio por WhatsApp"}
           </a>
+        ) : (
+          <a href="#whatsapp" className="btn btn-secondary text-zinc-500"><MessageCircle className="size-4" /> Agrega su WhatsApp</a>
         )}
       </div>
 
@@ -127,6 +131,12 @@ export default async function AcademyMemberPage({
                   <label className="label" htmlFor="note">Nota (opcional)</label>
                   <input id="note" name="note" maxLength={300} placeholder="Ej.: comprobante Nequi, pagó trimestral…" className="input" />
                 </div>
+                {profile?.role === "kit" && (
+                  <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                    <input type="checkbox" name="renew_points" defaultChecked className="accent-brand" />
+                    También renovar sus puntos de IA (vuelve a tener la bolsa completa)
+                  </label>
+                )}
                 <div className="sm:col-span-2">
                   <SubmitButton pendingText="Guardando..."><RefreshCw className="size-4" /> Registrar pago y renovar</SubmitButton>
                   <p className="mt-2 text-xs text-zinc-500">
@@ -138,6 +148,21 @@ export default async function AcademyMemberPage({
               </form>
             )}
           </section>
+
+          {points && profile && (
+            <section className="card flex flex-wrap items-center gap-3 p-6">
+              <div className="min-w-0 flex-1">
+                <h2 className="font-semibold">Puntos de IA del Kit COD</h2>
+                <p className="text-sm text-zinc-500">Le quedan <b>{points.balance}</b> de {points.allowance} (ha usado {points.used}).</p>
+              </div>
+              <form action={renewPoints}>
+                <input type="hidden" name="profile_id" value={profile.id} />
+                <input type="hidden" name="name" value={m.full_name} />
+                <input type="hidden" name="return_to" value={self} />
+                <SubmitButton pendingText="Renovando..."><Sparkles className="size-4" /> Renovar puntos</SubmitButton>
+              </form>
+            </section>
+          )}
 
           <section className="card p-6">
             <div className="mb-3 flex items-baseline justify-between gap-2">

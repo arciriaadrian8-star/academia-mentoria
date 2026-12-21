@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, MessageCircle, Plus, RefreshCw, Search, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, BarChart3, MessageCircle, Plus, RefreshCw, Search, Sparkles, Users } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCopPerUsd } from "@/lib/fx";
@@ -93,6 +93,9 @@ export default async function MembershipControlPage({
         title="Control de membresías"
         description="Todos tus alumnos (Skool, Whop, Nequi…), hasta cuándo pagaron y a quién cobrar. Al renovar, su Kit COD se extiende solo (fecha de pago + 3 días de gracia)."
       >
+        <Link href="/miembros/control/finanzas" className="btn btn-secondary">
+          <BarChart3 className="size-4" /> Finanzas
+        </Link>
         <Link href="/miembros/control/nuevo" className="btn btn-primary">
           <Plus className="size-4" /> Agregar alumno
         </Link>

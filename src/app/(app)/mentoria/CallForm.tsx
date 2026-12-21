@@ -1,6 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import { FormMessage } from "@/components/FormMessage";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { MentoringCall } from "@/lib/mentoria";
@@ -13,10 +16,39 @@ export function CallForm({ studentId, call }: { studentId: string; call?: Mentor
   const [state, action] = useActionState(saveCall, null);
   const [local, setLocal] = useState(() => toLocalInput(call ? new Date(call.starts_at) : new Date()));
   const iso = local ? new Date(local).toISOString() : "";
+  const router = useRouter();
+  const [aiState, setAiState] = useState<{ running: boolean; error?: string }>({ running: false });
+
+  useEffect(() => {
+    if (!state?.generate || !state.callId) return;
+    let cancelled = false;
+    setAiState({ running: true });
+    createClient()
+      .functions.invoke("resumen-mentoria", { body: { call_id: state.callId } })
+      .then(async ({ data, error }) => {
+        if (cancelled) return;
+        let message = (data as { error?: string } | null)?.error;
+        if (error) {
+          const ctx = (error as { context?: Response }).context;
+          message = (ctx && (await ctx.json().catch(() => null))?.error) || "No pudimos generar el resumen. La llamada sí quedó guardada.";
+        }
+        if (message) return setAiState({ running: false, error: message });
+        router.push(`/mentoria?alumno=${state.studentId}&guardado=1`);
+        router.refresh();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [state, router]);
 
   return (
     <form action={action} className="space-y-4">
-      <FormMessage error={state?.error} />
+      <FormMessage error={state?.error ?? aiState.error} />
+      {aiState.running && (
+        <p className="flex items-center gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-800">
+          <Sparkles className="size-4 animate-pulse" /> La IA está leyendo la llamada y escribiendo el resumen y las tareas… (hasta 1 minuto)
+        </p>
+      )}
       {call && <input type="hidden" name="id" value={call.id} />}
       <input type="hidden" name="student_id" value={studentId} />
       <input type="hidden" name="starts_at" value={iso} />
@@ -40,6 +72,20 @@ export function CallForm({ studentId, call }: { studentId: string; call?: Mentor
           <input name="recording_url" type="url" defaultValue={call?.recording_url ?? ""} placeholder="Drive, YouTube (oculto), Loom o Vimeo" className="input" />
         </div>
       </div>
+      <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4">
+        <label className="label flex items-center gap-1.5"><Sparkles className="size-4 text-indigo-600" /> Transcripción de la llamada (resumen con IA)</label>
+        <textarea
+          name="transcript"
+          rows={5}
+          defaultValue={call?.transcript ?? ""}
+          placeholder="Pega aquí la transcripción de Meet (Documento de Google que llega a tu Drive), Zoom, Fireflies o tl;dv…"
+          className="input text-xs"
+        />
+        <label className="mt-2 flex items-center gap-2 text-sm text-zinc-700">
+          <input type="checkbox" name="generate" defaultChecked={!call?.summary} className="size-4 accent-indigo-600" />
+          Generar resumen, título y tareas con IA al guardar (reemplaza el resumen y las tareas de abajo)
+        </label>
+      </div>
       <div>
         <label className="label">Resumen de la llamada</label>
         <textarea
@@ -61,7 +107,7 @@ export function CallForm({ studentId, call }: { studentId: string; call?: Mentor
           className="input text-sm"
         />
       </div>
-      <SubmitButton>{call ? "Guardar cambios" : "Guardar llamada"}</SubmitButton>
+      <SubmitButton disabled={aiState.running}>{call ? "Guardar cambios" : "Guardar llamada"}</SubmitButton>
     </form>
   );
 }

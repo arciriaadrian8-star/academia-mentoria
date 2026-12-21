@@ -22,15 +22,12 @@ export function Header({
   pendingCount?: number;
 }) {
   const tabs = isKitOnly ? [{ href: "/kit", label: "Kit COD" }, { href: "/calculadoras", label: "Calculadoras" }] : [
-    { href: "/inicio", label: "Inicio" },
-    { href: "/mentoria", label: "Mentoría 1 a 1" },
-    { href: "/comunidad", label: "Comunidad" },
-    { href: "/classroom", label: "Classroom" },
-    { href: "/kit", label: "Kit COD" },
-    { href: "/calendario", label: "Calendario" },
-    { href: "/sesiones", label: "Sesiones" },
-    { href: "/resultados", label: "Resultados" },
-    { href: "/ranking", label: "Ranking" },
+    { href: "/mentoria", label: "Mi mentoría" },
+    { href: "/mentoria/grabaciones", label: "Grabaciones" },
+    { href: "/mentoria/progreso", label: "Progreso" },
+    { href: "/mentoria/recursos", label: "Recursos" },
+    { href: "/mentoria/skills", label: "Skills" },
+    { href: "/kit", label: "Kit COD Pro" },
     { href: "/herramientas", label: "Herramientas" },
     ...(isAdmin ? [{ href: "/miembros", label: "Miembros", badge: pendingCount }, { href: "/ajustes", label: "Ajustes" }] : []),
   ];
@@ -38,7 +35,7 @@ export function Header({
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-3">
-        <Link href={isKitOnly ? "/kit" : "/"} className="flex min-w-0 items-center gap-3">
+        <Link href={isKitOnly ? "/kit" : "/mentoria"} className="flex min-w-0 items-center gap-3">
           {isKitOnly ? (
             // Las cuentas «Solo Kit» son de MakeDrop IA: ven esa marca, no la de la academia.
             // eslint-disable-next-line @next/next/no-img-element
@@ -51,7 +48,7 @@ export function Header({
               {settings.academy_name.charAt(0)}
             </span>
           )}
-          <span className="truncate text-lg font-bold tracking-tight">{isKitOnly ? MAKEDROP.fullName : settings.academy_name}</span>
+          <span className="truncate text-lg font-bold tracking-tight">{isKitOnly ? MAKEDROP.fullName : "Mentoría 1 a 1"}</span>
         </Link>
 
         <UserMenu

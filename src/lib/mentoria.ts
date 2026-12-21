@@ -70,3 +70,73 @@ export function parseTasks(text: string, previous: MentoringTask[] = []): Mentor
     .slice(0, 30)
     .map((t) => ({ text: t.slice(0, 300), done: previous.some((p) => p.text === t && p.done) }));
 }
+
+/** Ruta de la mentoría: etapas que el alumno va marcando (el mentor también puede). */
+export const MILESTONES = [
+  { key: "meta", title: "Meta y plan definidos", hint: "Tienes clara tu meta de facturación y el plan de 90 días." },
+  { key: "producto", title: "Producto ganador validado", hint: "Elegiste el producto con datos: ventas, competencia y margen." },
+  { key: "tienda", title: "Tienda y landing listas", hint: "Tienda configurada, landing que vende y formulario COD probado." },
+  { key: "creativos", title: "Creativos listos", hint: "Mínimo 5 creativos con ángulos distintos." },
+  { key: "campana", title: "Primera campaña activa", hint: "Campaña de prueba corriendo con presupuesto y pixel bien configurados." },
+  { key: "ventas", title: "Primeras 10 ventas", hint: "Llegaron tus primeros pedidos y despachaste con tu proveedor." },
+  { key: "rentable", title: "Producto rentable", hint: "ROAS por encima de tu punto de equilibrio durante 2 semanas." },
+  { key: "escala", title: "Escalando", hint: "Más de 50 pedidos a la semana con efectividad de entrega sana." },
+] as const;
+
+export type MilestoneKey = (typeof MILESTONES)[number]["key"];
+
+export interface MentoringProgress {
+  student_id: string;
+  milestones: Partial<Record<MilestoneKey, string>>;
+  goal: string | null;
+  currency: string;
+  mentor_note: string | null;
+}
+
+export interface Checkin {
+  id: string;
+  student_id: string;
+  week_start: string;
+  orders: number;
+  revenue: number;
+  ad_spend: number;
+  profit: number | null;
+  wins: string | null;
+  blockers: string | null;
+  mentor_note: string | null;
+}
+
+export interface MentoringResource {
+  id: string;
+  kind: "recurso" | "skill";
+  title: string;
+  description: string | null;
+  category: string | null;
+  url: string | null;
+  content: string | null;
+  student_id: string | null;
+  position: number;
+}
+
+export const CURRENCIES = ["COP", "MXN", "USD", "CLP", "PEN", "GTQ", "EUR"] as const;
+
+/** Lunes de la semana de una fecha (YYYY-MM-DD). */
+export function weekStart(d = new Date()) {
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = (x.getUTCDay() + 6) % 7;
+  x.setUTCDate(x.getUTCDate() - day);
+  return x.toISOString().slice(0, 10);
+}
+
+export const money = (n: number | null | undefined, currency = "COP") =>
+  n == null ? "—" : `${new Intl.NumberFormat("es", { maximumFractionDigits: 0 }).format(n)} ${currency}`;
+
+export function progressPercent(p: Pick<MentoringProgress, "milestones"> | null | undefined) {
+  if (!p) return 0;
+  return Math.round((MILESTONES.filter((m) => p.milestones?.[m.key]).length / MILESTONES.length) * 100);
+}
+
+/** Etapa actual: la primera sin completar. */
+export function currentStage(p: Pick<MentoringProgress, "milestones"> | null | undefined) {
+  return MILESTONES.find((m) => !p?.milestones?.[m.key]) ?? null;
+}

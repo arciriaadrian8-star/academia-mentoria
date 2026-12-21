@@ -14,7 +14,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ v
   const { ver } = await searchParams;
   const [{ user, profile }, settings] = await Promise.all([getSession(), getSettings()]);
   // Con acceso activo entra a su panel; sin acceso puede ver la página normal (y desde ahí activar o salir).
-  if (user && profile?.active) redirect("/inicio");
+  if (user && profile?.active) redirect("/mentoria");
   // Sin acceso: al iniciar sesión va a sus opciones; con «?ver=1» puede ver la página normal.
   if (user && ver !== "1") redirect("/pendiente");
   return <MakeDropHome logo={settings.logo_url} signedIn={Boolean(user)} />;

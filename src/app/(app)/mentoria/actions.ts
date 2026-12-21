@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireActive, requireAdmin, requireStaff } from "@/lib/auth";
-import { parseTasks, type MentoringTask } from "@/lib/mentoria";
+import { CURRENCIES, MILESTONES, parseTasks, weekStart, type MentoringTask } from "@/lib/mentoria";
 import { safeUrl, str, strOrNull } from "@/lib/utils";
 
 export type CallFormState = { error?: string } | null;
@@ -74,4 +74,119 @@ export async function toggleTask(formData: FormData) {
   const { error } = await supabase.rpc("toggle_mentoring_task", { p_call: str(formData, "id"), p_index: index });
   if (error) throw error;
   revalidatePath("/mentoria");
+}
+
+/** Alumno ve su propio progreso; el staff edita el de cualquier alumno. */
+async function targetStudent(formData: FormData) {
+  const session = await requireActive();
+  const requested = str(formData, "student_id");
+  const studentId = session.isStaff && requested ? requested : session.user.id;
+  return { ...session, studentId };
+}
+
+const back = (isStaff: boolean, studentId: string, path = "/mentoria/progreso") => (isStaff ? `${path}?alumno=${studentId}` : path);
+
+async function readProgress(supabase: Awaited<ReturnType<typeof requireActive>>["supabase"], studentId: string) {
+  const { data } = await supabase.from("mentoring_progress").select("milestones").eq("student_id", studentId).maybeSingle();
+  return (data?.milestones as Record<string, string> | undefined) ?? {};
+}
+
+export async function toggleMilestone(formData: FormData) {
+  const { supabase, studentId, isStaff } = await targetStudent(formData);
+  const key = str(formData, "key");
+  if (!MILESTONES.some((m) => m.key === key)) return;
+  const milestones = await readProgress(supabase, studentId);
+  if (milestones[key]) delete milestones[key];
+  else milestones[key] = new Date().toISOString();
+  const { error } = await supabase
+    .from("mentoring_progress")
+    .upsert({ student_id: studentId, milestones, updated_at: new Date().toISOString() }, { onConflict: "student_id" });
+  if (error) throw error;
+  revalidatePath("/mentoria", "layout");
+  redirect(back(isStaff, studentId));
+}
+
+export async function saveGoal(formData: FormData) {
+  const { supabase, studentId, isStaff } = await targetStudent(formData);
+  const currency = CURRENCIES.find((c) => c === str(formData, "currency")) ?? "COP";
+  const row: Record<string, unknown> = {
+    student_id: studentId,
+    goal: strOrNull(formData, "goal")?.slice(0, 300) ?? null,
+    currency,
+    updated_at: new Date().toISOString(),
+  };
+  if (isStaff && formData.has("mentor_note")) row.mentor_note = strOrNull(formData, "mentor_note")?.slice(0, 2000) ?? null;
+  const { error } = await supabase.from("mentoring_progress").upsert(row, { onConflict: "student_id" });
+  if (error) throw error;
+  revalidatePath("/mentoria", "layout");
+  redirect(back(isStaff, studentId));
+}
+
+const num = (formData: FormData, key: string) => {
+  const n = parseFloat(str(formData, key).replace(/[.\s]/g, "").replace(",", "."));
+  return Number.isFinite(n) && n >= 0 ? Math.min(n, 1e12) : 0;
+};
+
+export async function saveCheckin(_prev: CallFormState, formData: FormData): Promise<CallFormState> {
+  const { supabase, studentId, isStaff } = await targetStudent(formData);
+  const week = /^\d{4}-\d{2}-\d{2}$/.test(str(formData, "week_start")) ? weekStart(new Date(`${str(formData, "week_start")}T12:00:00`)) : weekStart();
+  const profitRaw = str(formData, "profit");
+  const row: Record<string, unknown> = {
+    student_id: studentId,
+    week_start: week,
+    orders: Math.round(num(formData, "orders")),
+    revenue: num(formData, "revenue"),
+    ad_spend: num(formData, "ad_spend"),
+    profit: profitRaw ? parseFloat(profitRaw.replace(/[.\s]/g, "").replace(",", ".")) || 0 : null,
+    wins: strOrNull(formData, "wins")?.slice(0, 2000) ?? null,
+    blockers: strOrNull(formData, "blockers")?.slice(0, 2000) ?? null,
+  };
+  if (isStaff && formData.has("mentor_note")) row.mentor_note = strOrNull(formData, "mentor_note")?.slice(0, 2000) ?? null;
+  const { error } = await supabase.from("mentoring_checkins").upsert(row, { onConflict: "student_id,week_start" });
+  if (error) return { error: error.message };
+  revalidatePath("/mentoria", "layout");
+  redirect(back(isStaff, studentId) + (isStaff ? "&" : "?") + "reporte=1");
+}
+
+export async function saveMentorNote(formData: FormData) {
+  const { supabase } = await requireStaff();
+  const studentId = str(formData, "student_id");
+  const { error } = await supabase
+    .from("mentoring_checkins")
+    .update({ mentor_note: strOrNull(formData, "mentor_note")?.slice(0, 2000) ?? null })
+    .eq("id", str(formData, "id"));
+  if (error) throw error;
+  revalidatePath("/mentoria/progreso");
+  redirect(`/mentoria/progreso?alumno=${studentId}`);
+}
+
+/** Staff: crea o edita un recurso o una skill. */
+export async function saveResource(formData: FormData) {
+  const { supabase } = await requireStaff();
+  const kind = str(formData, "kind") === "skill" ? "skill" : "recurso";
+  const id = str(formData, "id");
+  const row = {
+    kind,
+    title: (str(formData, "title") || "Sin título").slice(0, 150),
+    description: strOrNull(formData, "description")?.slice(0, 1000) ?? null,
+    category: strOrNull(formData, "category")?.slice(0, 60) ?? null,
+    url: safeUrl(strOrNull(formData, "url")),
+    content: strOrNull(formData, "content")?.slice(0, 60000) ?? null,
+    student_id: strOrNull(formData, "student_id"),
+    position: parseInt(str(formData, "position"), 10) || 0,
+  };
+  const { error } = id ? await supabase.from("mentoring_resources").update(row).eq("id", id) : await supabase.from("mentoring_resources").insert(row);
+  if (error) throw error;
+  const path = kind === "skill" ? "/mentoria/skills" : "/mentoria/recursos";
+  revalidatePath(path);
+  redirect(`${path}?guardado=1`);
+}
+
+export async function deleteResource(formData: FormData) {
+  const { supabase } = await requireStaff();
+  const path = str(formData, "kind") === "skill" ? "/mentoria/skills" : "/mentoria/recursos";
+  const { error } = await supabase.from("mentoring_resources").delete().eq("id", str(formData, "id"));
+  if (error) throw error;
+  revalidatePath(path);
+  redirect(path);
 }

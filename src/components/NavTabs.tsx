@@ -9,7 +9,9 @@ export function NavTabs({ tabs }: { tabs: { href: string; label: string; badge?:
   return (
     <nav className="-mb-px flex gap-1 overflow-x-auto pt-2">
       {tabs.map((tab) => {
-        const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+        // La pestaña más específica gana: «/mentoria» no se marca en «/mentoria/grabaciones».
+        const matches = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+        const active = matches(tab.href) && !tabs.some((t) => t.href.length > tab.href.length && t.href.startsWith(tab.href) && matches(t.href));
         return (
           <Link
             key={tab.href}

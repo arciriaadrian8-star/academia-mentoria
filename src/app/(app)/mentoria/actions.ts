@@ -6,7 +6,7 @@ import { requireActive, requireAdmin, requireStaff } from "@/lib/auth";
 import { CURRENCIES, MILESTONES, parseTasks, weekStart, type MentoringTask } from "@/lib/mentoria";
 import { safeUrl, str, strOrNull } from "@/lib/utils";
 
-export type CallFormState = { error?: string } | null;
+export type CallFormState = { error?: string; callId?: string; studentId?: string; generate?: boolean } | null;
 
 /** Admin: guarda la página de reservas de Google Calendar y el mensaje de bienvenida. */
 export async function saveMentoriaSettings(formData: FormData) {
@@ -47,13 +47,16 @@ export async function saveCall(_prev: CallFormState, formData: FormData): Promis
     recording_url: safeUrl(recording),
     summary: strOrNull(formData, "summary")?.slice(0, 20000) ?? null,
     tasks: parseTasks(str(formData, "tasks"), previous),
+    transcript: strOrNull(formData, "transcript")?.slice(0, 400000) ?? null,
     updated_at: new Date().toISOString(),
   };
-  const { error } = id
-    ? await supabase.from("mentoring_calls").update(row).eq("id", id)
-    : await supabase.from("mentoring_calls").insert({ ...row, created_by: user.id });
-  if (error) return { error: error.message };
-  revalidatePath("/mentoria");
+  const saved = id
+    ? await supabase.from("mentoring_calls").update(row).eq("id", id).select("id").single()
+    : await supabase.from("mentoring_calls").insert({ ...row, created_by: user.id }).select("id").single();
+  if (saved.error) return { error: saved.error.message };
+  revalidatePath("/mentoria", "layout");
+  // Con transcripción y la casilla marcada, el navegador llama a la IA (puede tardar más que una acción del servidor).
+  if (row.transcript && formData.get("generate") === "on") return { callId: saved.data.id, studentId, generate: true };
   redirect(`/mentoria?alumno=${studentId}&guardado=1`);
 }
 

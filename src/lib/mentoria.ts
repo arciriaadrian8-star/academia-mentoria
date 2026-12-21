@@ -11,10 +11,11 @@ export interface MentoringCall {
   recording_url: string | null;
   summary: string | null;
   tasks: MentoringTask[];
+  transcript?: string | null;
   created_at: string;
 }
 
-export const CALL_COLUMNS = "id, student_id, starts_at, title, meet_url, recording_url, summary, tasks, created_at";
+export const CALL_COLUMNS = "id, student_id, starts_at, title, meet_url, recording_url, summary, tasks, transcript, created_at";
 
 /** Página de reservas de Google Calendar lista para ir dentro de un iframe (null si no se puede incrustar). */
 export function bookingEmbedUrl(raw: string | null | undefined): string | null {

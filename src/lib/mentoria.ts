@@ -109,7 +109,7 @@ export interface Checkin {
 
 export interface MentoringResource {
   id: string;
-  kind: "recurso" | "skill";
+  kind: "recurso" | "skill" | "kit";
   title: string;
   description: string | null;
   category: string | null;

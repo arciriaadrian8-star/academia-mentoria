@@ -15,7 +15,7 @@ export default async function WinningProductsPage({ searchParams }: { searchPara
     .select("id, title, country, notes, published, published_at, created_at")
     .eq("published", true)
     .order("published_at", { ascending: false })
-    .limit(26);
+    .limit(60);
   const drops = (dropsData ?? []) as WinningDrop[];
   // Selecciones publicadas juntas (mismo día) = una por país: se muestran como pestañas.
   const latestAt = drops[0] ? new Date(drops[0].published_at ?? drops[0].created_at).getTime() : 0;

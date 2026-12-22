@@ -7,18 +7,24 @@ de la web ni del CDN). La web lee la base de datos en cada visita: no hace falta
 ## Presupuesto
 - Cuota del MCP: 10.000 consultas/mes. Revisa `whoami` al empezar; si quedan menos de 600, carga solo
   Colombia y México y dilo en el resumen.
-- Una corrida completa usa unas 250–350 consultas.
+- Una corrida completa usa unas 600–700 consultas (unas 6.500 al mes con 10 corridas). Si `whoami`
+  muestra que con esta corrida se pasaría del 90 % del tope del mes, baja a 15 productos por país.
 
 ## Países
-Colombia (CO), México (MX), Chile (CL), Ecuador (EC), Guatemala (GT), Perú (PE), Panamá (PA),
-Paraguay (PY), Costa Rica (CR). Incluye un país solo si `find_winning_products` devuelve al menos
-5 productos útiles; si no, sáltalo y dilo en el resumen.
+- Grandes (30 en Top ventas + 15 en Despegando): Colombia (CO), México (MX), España (ES), Chile (CL),
+  Ecuador (EC), Guatemala (GT).
+- Pequeños (20 en Top ventas, sin Despegando): Perú (PE), Panamá (PA), Paraguay (PY), Costa Rica (CR).
+- España vende por Dropi Pro: para ES NO pases `platformType` (o usa "DROPI_PRO"); `dropi_url` va en null
+  y `dropi_id` en null si no hay externalUrl. Moneda EUR.
+Incluye un país solo si `find_winning_products` devuelve al menos 5 productos útiles; si no, sáltalo y
+dilo en el resumen.
 
 ## Pasos
 1. `whoami` (gratis) para ver la cuota.
-2. Por país, `find_winning_products` con `platformType: "DROPI"`:
-   - Top ventas: `window: "7d"`, `limit: 30` → quédate con los 15 mejores (10 en países pequeños).
-   - Despegando: `window: "trending"`, `limit: 20` → 10 productos que NO estén ya en el top del mismo país.
+2. Por país, `find_winning_products` con `platformType: "DROPI"` (salvo España):
+   - Top ventas: `window: "7d"`, `limit: 50` → quédate con los 30 mejores tras filtrar (20 en países pequeños).
+   - Despegando (solo países grandes): `window: "trending"`, `limit: 30` → 15 productos que NO estén ya
+     en el top del mismo país.
 3. Filtra antes de gastar más consultas:
    - Fuera productos de marca registrada o de terceros famosos (JBL, Apple, Samsung, Nike, Medicube,
      NeoCell, Dr. Althea, etc.) y los que empiezan con «priv-».
@@ -27,10 +33,11 @@ Paraguay (PY), Costa Rica (CR). Incluye un país solo si `find_winning_products`
 4. Por cada producto que quede:
    - `get_product` con `historyDays: 30` → historial diario (`history` como `[{"d","u"}]` con las
      unidades vendidas de cada día), `first_seen` (fecha más antigua que veas) y la categoría.
-   - Solo Top ventas: `semantic_search_ads` con `imageUrl` = la imagen del producto, `countryCodes: [país]`,
-     `limit: 8`, `mediaAvailable` si existe. Toma hasta 6 anuncios del mismo producto (descarta los que
-     claramente son otro producto). Para Despegando no busques anuncios (ahorra cuota): `ads: []`,
-     `active_ads: null`.
+   - Top ventas y Despegando: `semantic_search_ads` con `imageUrl` = la imagen del producto,
+     `countryCodes: [país]`, `limit: 15`, `mediaAvailable` si existe. Toma hasta 10 anuncios del mismo
+     producto (descarta los que claramente son otro producto), primero los ACTIVOS y con más días
+     corriendo. Pide `mode: "full"` si existe, para traer el copy completo, CTA y landing.
+   - Despegando: puedes saltarte `get_product` (ahorra cuota): `history: []` y `first_seen: null`.
 5. Nombres en español bien escritos (mayúscula inicial, sin códigos ni «x und»), categoría en español
    (Salud, Belleza, Hogar, Cocina, Moda, Niños, Tecnología, Mascotas, Herramientas, Deportes…).
 6. Arma `/tmp/dk/datos.json` con el formato descrito al inicio de `scripts/dropkiller/load.py`:

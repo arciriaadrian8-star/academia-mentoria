@@ -166,7 +166,8 @@ export async function saveMentorNote(formData: FormData) {
 /** Staff: crea o edita un recurso o una skill. */
 export async function saveResource(formData: FormData) {
   const { supabase } = await requireStaff();
-  const kind = str(formData, "kind") === "skill" ? "skill" : "recurso";
+  const k = str(formData, "kind");
+  const kind = k === "skill" || k === "kit" ? k : "recurso";
   const id = str(formData, "id");
   const row = {
     kind,
@@ -175,21 +176,25 @@ export async function saveResource(formData: FormData) {
     category: strOrNull(formData, "category")?.slice(0, 60) ?? null,
     url: safeUrl(strOrNull(formData, "url")),
     content: strOrNull(formData, "content")?.slice(0, 60000) ?? null,
-    student_id: strOrNull(formData, "student_id"),
+    student_id: kind === "kit" ? null : strOrNull(formData, "student_id"),
     position: parseInt(str(formData, "position"), 10) || 0,
   };
   const { error } = id ? await supabase.from("mentoring_resources").update(row).eq("id", id) : await supabase.from("mentoring_resources").insert(row);
   if (error) throw error;
-  const path = kind === "skill" ? "/mentoria/skills" : "/mentoria/recursos";
+  const path = resourcePath(kind);
   revalidatePath(path);
   redirect(`${path}?guardado=1`);
 }
 
 export async function deleteResource(formData: FormData) {
   const { supabase } = await requireStaff();
-  const path = str(formData, "kind") === "skill" ? "/mentoria/skills" : "/mentoria/recursos";
+  const path = resourcePath(str(formData, "kind"));
   const { error } = await supabase.from("mentoring_resources").delete().eq("id", str(formData, "id"));
   if (error) throw error;
   revalidatePath(path);
   redirect(path);
+}
+
+function resourcePath(kind: string) {
+  return kind === "skill" ? "/mentoria/skills" : kind === "kit" ? "/kit/recursos" : "/mentoria/recursos";
 }

@@ -62,6 +62,8 @@ def price(country, cost, suggested):
         return rnd(base, 10, 1, 299)
     if c == "chile":
         return rnd(base, 1000, 10, 14990)
+    if c in ("españa", "espana"):
+        return round(max(round(base) - 0.01, 19.99), 2)
     if c in ("ecuador", "panamá", "panama"):
         return round(max(round(base) - 0.01, 19.99), 2)
     if c == "guatemala":
@@ -80,7 +82,7 @@ def compare(country, p):
     c = country.lower()
     if c == "colombia":
         return rnd(v, 10000, 100, 0)
-    if c in ("ecuador", "panamá", "panama", "perú", "peru"):
+    if c in ("ecuador", "panamá", "panama", "perú", "peru", "españa", "espana"):
         return round(round(v) - 0.01, 2)
     return rnd(v, 10, 1, 0)
 

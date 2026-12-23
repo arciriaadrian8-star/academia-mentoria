@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bot,
   BookOpen,
   Flag,
   BarChart3,
@@ -66,6 +67,7 @@ const GROUPS: Group[] = [
     items: [
       { href: "/kit/plan-90", label: "Plan de 90 días", icon: Flag, badge: "Nuevo" },
       { href: "/kit/recursos", label: "Recursos", icon: BookOpen },
+      { href: "/kit/conectar-ia", label: "Conectar con IA", icon: Bot, badge: "Nuevo" },
       { href: "/kit/ruta", label: "Ruta de 30 días", icon: Route, full: true },
       { href: "/kit/progreso", label: "Mi progreso", icon: LineChart, full: true },
       { href: "/kit/revision", label: "Revisión de tienda", icon: ClipboardCheck, full: true },

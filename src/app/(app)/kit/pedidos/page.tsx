@@ -40,8 +40,11 @@ export default async function OrdersPage() {
   let spend: SpendDay[] = [];
   let radar: RadarData | null = null;
   if (!missing) {
-    const { data: s } = await supabase.from("cod_ad_spend").select("day, amount").eq("user_id", user.id).order("day", { ascending: false }).limit(1000);
-    spend = (s ?? []).map((r) => ({ day: r.day as string, amount: Number(r.amount ?? 0) }));
+    const { data: s } = await supabase.from("cod_ad_spend").select("day, amount").eq("user_id", user.id).order("day", { ascending: false }).limit(3000);
+    // Un día puede tener gasto de varias plataformas (manual, Meta, TikTok): se suma por día.
+    const byDay = new Map<string, number>();
+    for (const r of s ?? []) byDay.set(r.day as string, (byDay.get(r.day as string) ?? 0) + Number(r.amount ?? 0));
+    spend = [...byDay].map(([day, amount]) => ({ day, amount }));
 
     // Radar del país donde más vende el alumno (o de todos si aún no tiene pedidos).
     const counts = new Map<string, number>();

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bot,
+  Wallet,
   BookOpen,
   Flag,
   BarChart3,
@@ -57,6 +58,7 @@ const GROUPS: Group[] = [
   {
     title: "Medir",
     items: [
+      { href: "/kit/finanzas", label: "Dashboard financiero", icon: Wallet, badge: "Nuevo" },
       { href: "/kit/pedidos", label: "Centro de pedidos", icon: PackageSearch },
       { href: "/kit/campanas", label: "Analizador de campañas", icon: BarChart3 },
       { href: "/calculadoras", label: "Calculadoras COD", icon: Calculator },

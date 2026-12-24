@@ -1,0 +1,43 @@
+# Publica makedrop.online en Netlify. Se lanza a mano (Actions > "Publicar en Netlify" > Run workflow)
+# o solo cada vez que algo entra a main.
+# Necesita dos secretos del repo (Settings > Secrets and variables > Actions):
+#   NETLIFY_AUTH_TOKEN  -> token personal de la cuenta de Netlify donde está el sitio
+#   NETLIFY_SITE_ID     -> "Project ID" del sitio que sirve makedrop.online
+# Las claves de Supabase NO van aquí: Netlify las toma de las variables del propio sitio al construir.
+name: Publicar en Netlify
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: netlify-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+    steps:
+      - name: Revisar que estén los secretos
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "::error::Faltan los secretos NETLIFY_AUTH_TOKEN y/o NETLIFY_SITE_ID en Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Construir y publicar en producción
+        # --build usa la configuración y las variables de entorno del sitio en Netlify.
+        run: npx -y netlify-cli@latest deploy --build --prod --site "$NETLIFY_SITE_ID" --message "GitHub Actions ${GITHUB_SHA::7}"

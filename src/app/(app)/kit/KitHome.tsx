@@ -88,7 +88,10 @@ export function KitHome({
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-100">
                     <div className="h-full rounded-full bg-amber-400" style={{ width: `${pointsPct}%` }} />
                   </div>
-                  <p className="mt-1.5 text-xs text-zinc-500">Se recargan el día 1 de cada mes.</p>
+                  <p className="mt-1.5 flex items-center justify-between text-xs text-zinc-500">
+                    Se renuevan el día 1.
+                    <Link href="/kit/puntos" className="font-semibold text-brand hover:underline">Recargar →</Link>
+                  </p>
                 </>
               )}
             </div>

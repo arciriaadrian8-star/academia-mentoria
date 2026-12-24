@@ -3,6 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bot,
+  Coins,
+  Wallet,
+  BookOpen,
+  Flag,
   BarChart3,
   Calculator,
   ClipboardCheck,
@@ -54,6 +59,7 @@ const GROUPS: Group[] = [
   {
     title: "Medir",
     items: [
+      { href: "/kit/finanzas", label: "Dashboard financiero", icon: Wallet, badge: "Nuevo" },
       { href: "/kit/pedidos", label: "Centro de pedidos", icon: PackageSearch },
       { href: "/kit/campanas", label: "Analizador de campañas", icon: BarChart3 },
       { href: "/calculadoras", label: "Calculadoras COD", icon: Calculator },
@@ -62,6 +68,10 @@ const GROUPS: Group[] = [
   {
     title: "Mi camino",
     items: [
+      { href: "/kit/plan-90", label: "Plan de 90 días", icon: Flag, badge: "Nuevo" },
+      { href: "/kit/recursos", label: "Recursos", icon: BookOpen },
+      { href: "/kit/puntos", label: "Recargar puntos", icon: Coins },
+      { href: "/kit/conectar-ia", label: "Conectar con IA", icon: Bot, badge: "Nuevo" },
       { href: "/kit/ruta", label: "Ruta de 30 días", icon: Route, full: true },
       { href: "/kit/progreso", label: "Mi progreso", icon: LineChart, full: true },
       { href: "/kit/revision", label: "Revisión de tienda", icon: ClipboardCheck, full: true },

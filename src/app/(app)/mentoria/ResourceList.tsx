@@ -1,6 +1,6 @@
 import { BookOpen, Download, ExternalLink, Pencil, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { requireActive } from "@/lib/auth";
+import { requireKit } from "@/lib/auth";
 import type { MentoringResource } from "@/lib/mentoria";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { CopyButton } from "@/components/CopyButton";
@@ -25,14 +25,21 @@ const COPY = {
     icon: Sparkles,
     path: "/mentoria/skills",
   },
+  kit: {
+    title: "Recursos de la academia",
+    description: "Plantillas, guías, hojas de cálculo y material para avanzar en tu plan de 90 días.",
+    empty: "Aún no hay recursos. Muy pronto los verás aquí.",
+    icon: BookOpen,
+    path: "/kit/recursos",
+  },
 } as const;
 
-export async function ResourceList({ kind, editId, saved }: { kind: "recurso" | "skill"; editId?: string; saved?: boolean }) {
-  const { supabase, isStaff } = await requireActive();
+export async function ResourceList({ kind, editId, saved }: { kind: "recurso" | "skill" | "kit"; editId?: string; saved?: boolean }) {
+  const { supabase, isStaff } = await requireKit();
   const copy = COPY[kind];
   const [{ data, error }, students] = await Promise.all([
     supabase.from("mentoring_resources").select("*").eq("kind", kind).order("position").order("created_at"),
-    isStaff ? getStudents() : Promise.resolve([]),
+    isStaff && kind !== "kit" ? getStudents() : Promise.resolve([]),
   ]);
   const items = (data ?? []) as MentoringResource[];
   const editing = items.find((r) => r.id === editId);
@@ -88,7 +95,7 @@ export async function ResourceList({ kind, editId, saved }: { kind: "recurso" | 
               <input name="url" type="url" defaultValue={editing?.url ?? ""} className="input" placeholder="https://drive.google.com/…" />
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div>
+              <div className={kind === "kit" ? "hidden" : ""}>
                 <label className="label">Solo para</label>
                 <select name="student_id" defaultValue={editing?.student_id ?? ""} className="input">
                   <option value="">Todos los alumnos</option>
@@ -131,7 +138,7 @@ export async function ResourceList({ kind, editId, saved }: { kind: "recurso" | 
                       {isStaff && r.student_id && <p className="mt-1 text-xs text-amber-700">Solo para {studentName(r.student_id) ?? "un alumno"}</p>}
                     </div>
                   </div>
-                  {r.content && kind === "recurso" && <Markdown className="mt-3 text-sm">{r.content}</Markdown>}
+                  {r.content && kind !== "skill" && <Markdown className="mt-3 text-sm">{r.content}</Markdown>}
                   {r.content && kind === "skill" && (
                     <details className="mt-3 rounded-xl bg-zinc-50 p-3">
                       <summary className="cursor-pointer text-sm font-medium text-zinc-700">Ver instrucciones</summary>

@@ -71,7 +71,7 @@ export async function saveSpend(from: string, to: string, amount: number): Promi
     day: new Date(start.getTime() + i * 86400000).toISOString().slice(0, 10),
     amount: perDay,
   }));
-  const { error } = await supabase.from("cod_ad_spend").upsert(rows, { onConflict: "user_id,day" });
+  const { error } = await supabase.from("cod_ad_spend").upsert(rows, { onConflict: "user_id,day,platform" });
   if (error) return { error: isMissingTable(error) ? MISSING : `No se pudo guardar el gasto: ${error.message}` };
   revalidatePath("/kit/pedidos");
   return {};
@@ -79,7 +79,7 @@ export async function saveSpend(from: string, to: string, amount: number): Promi
 
 export async function deleteSpend(from: string, to: string) {
   const { supabase, user } = await requireKit();
-  await supabase.from("cod_ad_spend").delete().eq("user_id", user.id).gte("day", from).lte("day", to || from);
+  await supabase.from("cod_ad_spend").delete().eq("user_id", user.id).eq("platform", "manual").gte("day", from).lte("day", to || from);
   revalidatePath("/kit/pedidos");
 }
 

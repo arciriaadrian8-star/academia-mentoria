@@ -1,17 +1,18 @@
 import Link from "next/link";
-import { ArrowLeft, MessageCircle, Plus, RefreshCw, Search, Users } from "lucide-react";
+import { ArrowLeft, BarChart3, MessageCircle, Plus, RefreshCw, Search, Sparkles, Users } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCopPerUsd } from "@/lib/fx";
 import {
-  CHANNELS, channelLabel, formatDay, formatMoney, isAutoChannel, memberState, monthlyValue, monthsOf, planLabel,
-  reminderMessage, STATE_INFO, stateDetail, todayBogota, whatsappDigits, type AcademyMember, type MemberState,
+  CHANNELS, channelLabel, formatDay, formatMoney, isAutoChannel, isOverdue, memberState, monthlyValue, monthsOf, planLabel,
+  STATE_INFO, stateDetail, todayBogota, whatsappLink, type AcademyMember, type MemberState,
 } from "@/lib/academyMembers";
 import { cn } from "@/lib/utils";
 import { FormMessage } from "@/components/FormMessage";
 import { EmptyState, PageHeader } from "@/components/PageHeader";
 import { SubmitButton } from "@/components/SubmitButton";
-import { renewAcademyMember } from "./actions";
+import { getPointsBalance } from "@/lib/landing";
+import { renewAcademyMember, renewPoints } from "./actions";
 
 const TABS = [
   { id: "activos", label: "Activos" },
@@ -33,10 +34,12 @@ export default async function MembershipControlPage({
   const { estado, canal, q, ok, error } = await searchParams;
   const tab = TABS.some((t) => t.id === estado) ? estado! : "activos";
   const { supabase } = await requireAdmin();
-  const [{ data, error: tableError }, liveRate] = await Promise.all([
+  const [{ data, error: tableError }, liveRate, { data: syncRows }] = await Promise.all([
     supabase.from("academy_members").select("*").order("paid_until", { ascending: true, nullsFirst: false }).order("full_name"),
     getCopPerUsd(),
+    supabase.from("academy_sync_runs").select("ran_at, summary").order("ran_at", { ascending: false }).limit(1),
   ]);
+  const lastSync = (syncRows ?? [])[0] as { ran_at: string; summary: string | null } | undefined;
   const copPerUsd = liveRate ?? FALLBACK_COP_PER_USD;
   const today = todayBogota();
   const all = ((data ?? []) as AcademyMember[]).map((m) => ({ ...m, ...memberState(m, today) }));
@@ -46,6 +49,8 @@ export default async function MembershipControlPage({
     ? await createAdminClient().from("profiles").select("id, role, active, access_until").in("id", profileIds)
     : { data: [] as { id: string; role: string; active: boolean; access_until: string | null }[] };
   const profileOf = (id: string | null) => profiles?.find((p) => p.id === id);
+  const kitIds = (profiles ?? []).filter((p) => p.role === "kit" && p.active).map((p) => p.id);
+  const balances = new Map(await Promise.all(kitIds.map(async (id) => [id, await getPointsBalance(supabase, id)] as const)));
 
   const live = all.filter((m) => m.state !== "cancelado" && m.state !== "vencido");
   const count = (s: MemberState[]) => all.filter((m) => s.includes(m.state)).length;
@@ -88,6 +93,9 @@ export default async function MembershipControlPage({
         title="Control de membresías"
         description="Todos tus alumnos (Skool, Whop, Nequi…), hasta cuándo pagaron y a quién cobrar. Al renovar, su Kit COD se extiende solo (fecha de pago + 3 días de gracia)."
       >
+        <Link href="/miembros/control/finanzas" className="btn btn-secondary">
+          <BarChart3 className="size-4" /> Finanzas
+        </Link>
         <Link href="/miembros/control/nuevo" className="btn btn-primary">
           <Plus className="size-4" /> Agregar alumno
         </Link>
@@ -96,6 +104,18 @@ export default async function MembershipControlPage({
       {tableError && <div className="mb-6"><FormMessage error="Falta aplicar la actualización de la base de datos (upgrade-23-control-membresias.sql)." /></div>}
       {ok && <div className="mb-4"><FormMessage success={ok} /></div>}
       {error && <div className="mb-4"><FormMessage error={error} /></div>}
+
+      <p className="mb-4 text-xs text-zinc-500">
+        {lastSync ? (
+          <>
+            🔄 Datos de Skool y Whop actualizados el{" "}
+            {new Date(lastSync.ran_at).toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" })}
+            {lastSync.summary && <> · {lastSync.summary}</>}
+          </>
+        ) : (
+          "🔄 La revisión diaria de Skool y Whop aún no ha corrido."
+        )}
+      </p>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="card p-4">
@@ -166,7 +186,8 @@ export default async function MembershipControlPage({
               {members.map((m) => {
                 const info = STATE_INFO[m.state];
                 const profile = profileOf(m.profile_id);
-                const wa = whatsappDigits(m.whatsapp);
+                const wa = whatsappLink(m, m.state);
+                const needsContact = TO_COLLECT.includes(m.state) && m.state !== "sin_fecha";
                 const months = monthsOf(m.interval_days);
                 return (
                   <tr key={m.id} className="align-top hover:bg-zinc-50">
@@ -200,7 +221,14 @@ export default async function MembershipControlPage({
                       ) : !profile.active ? (
                         <span className="text-red-700">Sin acceso</span>
                       ) : (
-                        <span>Hasta {profile.access_until ? new Date(profile.access_until).toLocaleDateString("es-CO", { day: "numeric", month: "short", timeZone: "America/Bogota" }) : "siempre"}</span>
+                        <>
+                          <span className="block">Hasta {profile.access_until ? new Date(profile.access_until).toLocaleDateString("es-CO", { day: "numeric", month: "short", timeZone: "America/Bogota" }) : "siempre"}</span>
+                          {balances.get(profile.id) && (
+                            <span className="block text-zinc-500">
+                              Puntos: {balances.get(profile.id)!.balance} de {balances.get(profile.id)!.allowance}
+                            </span>
+                          )}
+                        </>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -215,17 +243,31 @@ export default async function MembershipControlPage({
                             </SubmitButton>
                           </form>
                         )}
-                        {wa && TO_COLLECT.includes(m.state) && (
+                        {profile?.role === "kit" && profile.active && (
+                          <form action={renewPoints}>
+                            <input type="hidden" name="profile_id" value={profile.id} />
+                            <input type="hidden" name="name" value={m.full_name} />
+                            <input type="hidden" name="return_to" value={returnTo} />
+                            <SubmitButton className="btn-secondary btn-sm" pendingText="..." title="Le devuelve su bolsa completa de puntos de IA desde hoy">
+                              <Sparkles className="size-3.5" /> Renovar puntos
+                            </SubmitButton>
+                          </form>
+                        )}
+                        {wa ? (
                           <a
-                            href={`https://wa.me/${wa}?text=${encodeURIComponent(reminderMessage(m))}`}
+                            href={wa}
                             target="_blank"
                             rel="noreferrer"
-                            className="btn btn-secondary btn-sm"
-                            title="Enviar recordatorio por WhatsApp"
+                            className={cn("btn btn-sm", isOverdue(m.state) ? "bg-emerald-600 text-white hover:bg-emerald-700" : "btn-secondary")}
+                            title="Abre WhatsApp con el mensaje listo"
                           >
-                            <MessageCircle className="size-3.5" /> Recordar
+                            <MessageCircle className="size-3.5" /> {isOverdue(m.state) ? "Cobrar por WhatsApp" : needsContact ? "Recordar" : "WhatsApp"}
                           </a>
-                        )}
+                        ) : needsContact ? (
+                          <Link href={`/miembros/control/${m.id}#whatsapp`} className="btn btn-secondary btn-sm text-zinc-500" title="Agrega su número para escribirle con un clic">
+                            <MessageCircle className="size-3.5" /> Falta WhatsApp
+                          </Link>
+                        ) : null}
                         <Link href={`/miembros/control/${m.id}`} className="btn btn-secondary btn-sm">Abrir</Link>
                       </div>
                     </td>

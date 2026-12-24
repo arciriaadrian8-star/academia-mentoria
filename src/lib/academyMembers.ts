@@ -164,11 +164,30 @@ export function whatsappDigits(raw: string | null | undefined) {
   return digits.length === 10 && digits.startsWith("3") ? `57${digits}` : digits;
 }
 
-export function reminderMessage(m: AcademyMember) {
+/** ¿Ya pasó su fecha y no se ha registrado el pago? */
+export const isOverdue = (state: MemberState) => state === "gracia" || state === "vencido";
+
+/**
+ * Mensaje listo para WhatsApp: recordatorio antes de la fecha, o aviso de cobro cuando ya pasó
+ * (en Skool/Whop/Wompi: «tu pago no pasó»; por Nequi/transferencia: «tu mensualidad está pendiente»).
+ */
+export function reminderMessage(m: AcademyMember, state: MemberState = memberState(m).state) {
   const first = m.full_name.split(/\s+/)[0];
   const amount = formatMoney(Number(m.price), m.currency);
   const date = formatDay(m.paid_until);
-  return isAutoChannel(m.channel)
+  const nequi = MAKEDROP.whatsapp.replace(/^57/, "");
+  const auto = isAutoChannel(m.channel);
+  if (isOverdue(state)) {
+    return auto
+      ? `Hola ${first} 👋 Te escribo porque el cobro de tu membresía de MakeDrop IA (${amount}) por ${channelLabel(m.channel)} no pasó el ${date}. Para no perder el acceso a la academia y al Kit COD, actualiza tu tarjeta en ${channelLabel(m.channel)} o, si prefieres, puedes pagar por Nequi al ${nequi} y enviarme el comprobante. Si ya pagaste, ignora este mensaje. ¡Gracias!`
+      : `Hola ${first} 👋 Tu mensualidad de MakeDrop IA (${amount}) venció el ${date} y aún no veo el pago. Para no perder el acceso a la academia y al Kit COD, puedes pagar por Nequi al ${nequi} y enviarme el comprobante por aquí. Si ya pagaste, ignora este mensaje. ¡Gracias!`;
+  }
+  return auto
     ? `Hola ${first} 👋 Tu renovación de MakeDrop IA (${amount}) se cobra el ${date} por ${channelLabel(m.channel)}. Revisa que tu tarjeta tenga saldo para no perder el acceso. Si ya pagaste, ignora este mensaje. ¡Gracias!`
-    : `Hola ${first} 👋 Te recuerdo que tu mensualidad de MakeDrop IA (${amount}) vence el ${date}. Puedes pagar por Nequi al ${MAKEDROP.whatsapp.replace(/^57/, "")} y enviarme el comprobante por aquí. Si ya pagaste, ignora este mensaje. ¡Gracias!`;
+    : `Hola ${first} 👋 Te recuerdo que tu mensualidad de MakeDrop IA (${amount}) vence el ${date}. Puedes pagar por Nequi al ${nequi} y enviarme el comprobante por aquí. Si ya pagaste, ignora este mensaje. ¡Gracias!`;
+}
+
+export function whatsappLink(m: AcademyMember, state?: MemberState) {
+  const wa = whatsappDigits(m.whatsapp);
+  return wa ? `https://wa.me/${wa}?text=${encodeURIComponent(reminderMessage(m, state))}` : null;
 }

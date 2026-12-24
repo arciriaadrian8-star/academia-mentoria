@@ -89,7 +89,8 @@ export async function updateMember(formData: FormData) {
   if (Number.isFinite(points) && points >= 0) {
     await admin.from("member_billing").upsert({ user_id: id, monthly_points: Math.min(points, 1000000), updated_at: new Date().toISOString() });
   } else {
-    await admin.from("member_billing").delete().eq("user_id", id);
+    // Se guarda vacío (no se borra) para no perder la fecha de «Renovar puntos».
+    await admin.from("member_billing").update({ monthly_points: null, updated_at: new Date().toISOString() }).eq("user_id", id);
   }
   revalidatePath("/miembros", "layout");
   redirect(`/miembros/${id}?guardado=1`);

@@ -70,6 +70,25 @@ async function syncProfile(m: Pick<AcademyMember, "profile_id" | "paid_until" | 
   }
 }
 
+/** Le devuelve al alumno su bolsa completa de puntos de IA desde ahora. */
+async function resetPoints(profileId: string) {
+  const { error } = await createAdminClient()
+    .from("member_billing")
+    .upsert({ user_id: profileId, points_reset_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+  return error;
+}
+
+export async function renewPoints(formData: FormData) {
+  await requireAdmin();
+  const to = returnTo(formData);
+  const profileId = str(formData, "profile_id");
+  if (!profileId) back(to, { error: "Este alumno no tiene cuenta del Kit COD vinculada." });
+  const error = await resetPoints(profileId);
+  if (error) back(to, { error: `No se pudieron renovar los puntos: ${error.message}` });
+  revalidatePath(BASE, "layout");
+  back(to, { ok: `Puntos renovados: ${str(formData, "name") || "el alumno"} vuelve a tener su bolsa completa.` });
+}
+
 export async function createAcademyMember(formData: FormData) {
   const { supabase } = await requireAdmin();
   const fields = readFields(formData);
@@ -142,8 +161,9 @@ export async function renewAcademyMember(formData: FormData) {
   const updated = { paid_until: newDate, status: "activo" as const, updated_at: new Date().toISOString() };
   await supabase.from("academy_members").update(updated).eq("id", id);
   await syncProfile({ ...m, ...updated });
+  const points = formData.get("renew_points") === "on" && m.profile_id ? !(await resetPoints(m.profile_id)) : false;
   revalidatePath(BASE, "layout");
-  back(to, { ok: `${m.full_name.split(/\s+/)[0]} renovado hasta el ${newDate.split("-").reverse().join("/")}.` });
+  back(to, { ok: `${m.full_name.split(/\s+/)[0]} renovado hasta el ${newDate.split("-").reverse().join("/")}${points ? " y con sus puntos renovados" : ""}.` });
 }
 
 /** Cancela (deja de contar y, si tiene cuenta «Solo Kit», le quita el acceso sin borrarla). */

@@ -29,7 +29,7 @@ export function Header({
     { href: "/mentoria/skills", label: "Skills" },
     { href: "/kit", label: "Kit COD Pro" },
     { href: "/herramientas", label: "Herramientas" },
-    ...(isAdmin ? [{ href: "/miembros", label: "Miembros", badge: pendingCount }, { href: "/ajustes", label: "Ajustes" }] : []),
+    ...(isAdmin ? [{ href: "/miembros", label: "Miembros", badge: pendingCount }, { href: "/finanzas", label: "Finanzas" }, { href: "/ajustes", label: "Ajustes" }] : []),
   ];
 
   return (

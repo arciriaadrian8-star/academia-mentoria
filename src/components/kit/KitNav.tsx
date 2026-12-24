@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bot,
+  Coins,
   Wallet,
   BookOpen,
   Flag,
@@ -69,6 +70,7 @@ const GROUPS: Group[] = [
     items: [
       { href: "/kit/plan-90", label: "Plan de 90 días", icon: Flag, badge: "Nuevo" },
       { href: "/kit/recursos", label: "Recursos", icon: BookOpen },
+      { href: "/kit/puntos", label: "Recargar puntos", icon: Coins },
       { href: "/kit/conectar-ia", label: "Conectar con IA", icon: Bot, badge: "Nuevo" },
       { href: "/kit/ruta", label: "Ruta de 30 días", icon: Route, full: true },
       { href: "/kit/progreso", label: "Mi progreso", icon: LineChart, full: true },

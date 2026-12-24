@@ -1,7 +1,11 @@
 /** Cuentas de la academia: lo cobrado, MRR bruto y neto, comisiones, gastos y proyección. Todo en USD (y COP para mostrar). */
 import {
-  addMonths, CHANNELS, daysBetween, isDate, memberState, monthsOf, todayBogota, type AcademyMember, type Channel,
+  addMonths, CHANNELS, daysBetween, GRACE_DAYS, isDate, memberState, monthsOf, todayBogota,
+  type AcademyMember, type AcademyMemberPayment, type Channel,
 } from "@/lib/academyMembers";
+
+/** Desde aquí se cuentan los alumnos (regla de Adriang: desde Jesús González, 14/11/2026). */
+export const MEMBERS_FROM = "2026-11-13";
 
 export interface Fee { pct: number; fixed_usd: number }
 export interface FixedCost { name: string; usd: number }
@@ -47,10 +51,50 @@ export function paidPeriods(m: AcademyMember) {
 }
 
 export interface ChannelRow { channel: Channel; label: string; people: number; grossUsd: number; feeUsd: number; netUsd: number }
-export interface MonthRow { month: string; grossUsd: number; feeUsd: number; netUsd: number; payments: number }
+export interface MonthRow {
+  month: string; grossUsd: number; feeUsd: number; netUsd: number; payments: number;
+  confirmedUsd: number; estimatedUsd: number; confirmedPayments: number; estimatedPayments: number;
+}
+export interface RenewalMiss { id: string; name: string; channel: Channel; dueOn: string; status: string }
 export interface ProjectionRow { month: string; people: number; mrrUsd: number; netUsd: number; cumulativeNetUsd: number }
 
-export function computeFinance(members: AcademyMember[], s: FinanceSettings, copPerUsd: number, today = todayBogota()) {
+const emptyMonth = (month: string): MonthRow => ({ month, grossUsd: 0, feeUsd: 0, netUsd: 0, payments: 0, confirmedUsd: 0, estimatedUsd: 0, confirmedPayments: 0, estimatedPayments: 0 });
+
+/**
+ * Renovación real: cada vez que a un alumno le llegó la fecha de cobro (y pasaron los 3 días de gracia),
+ * ¿pagó el siguiente periodo? Se cuenta por cobro, desde su primer cobro de renovación.
+ */
+export function renewalStats(members: AcademyMember[], today = todayBogota()) {
+  let due = 0;
+  let renewed = 0;
+  let firstDue = 0;
+  let firstRenewed = 0;
+  const misses: RenewalMiss[] = [];
+  for (const m of members) {
+    if (Number(m.price) <= 0 || !isDate(m.joined_on) || m.joined_on < MEMBERS_FROM) continue;
+    const step = monthsOf(m.interval_days);
+    for (let k = 1; k < 120; k++) {
+      const end = addMonths(m.joined_on, step * k);
+      if (daysBetween(end, today) <= GRACE_DAYS) break; // todavía no le toca o está en gracia
+      due++;
+      if (k === 1) firstDue++;
+      const paid = isDate(m.paid_until) && daysBetween(end, m.paid_until) > 2;
+      if (!paid) {
+        misses.push({ id: m.id, name: m.full_name, channel: m.channel, dueOn: end, status: m.status });
+        break;
+      }
+      renewed++;
+      if (k === 1) firstRenewed++;
+    }
+  }
+  return {
+    due, renewed, pct: due ? (renewed / due) * 100 : null,
+    firstDue, firstRenewed, firstPct: firstDue ? (firstRenewed / firstDue) * 100 : null,
+    misses: misses.sort((a, b) => b.dueOn.localeCompare(a.dueOn)),
+  };
+}
+
+export function computeFinance(members: AcademyMember[], payments: AcademyMemberPayment[], s: FinanceSettings, copPerUsd: number, today = todayBogota()) {
   const withState = members.map((m) => ({ ...m, ...memberState(m, today) }));
   const paying = withState.filter((m) => m.state !== "cancelado" && Number(m.price) > 0);
   const current = paying.filter((m) => m.state !== "vencido");
@@ -86,24 +130,48 @@ export function computeFinance(members: AcademyMember[], s: FinanceSettings, cop
   const mrrNet = mrrGross - mrrFees - costs;
 
   // Lo ya cobrado, mes por mes (incluye cancelados: lo que pagaron, se cobró).
+  // Confirmado = pagos registrados (Skool y Whop según su total pagado, y los «Pagó» del panel).
+  // Estimado = periodos que según sus fechas ya pagó pero no tienen un pago registrado (sobre todo Nequi antiguo).
   const months = new Map<string, MonthRow>();
+  const add = (key: string, amountUsd: number, channel: string, confirmed: boolean) => {
+    const row = months.get(key) ?? emptyMonth(key);
+    const fee = feeFor(channel, amountUsd, s);
+    row.grossUsd += amountUsd;
+    row.feeUsd += fee;
+    row.netUsd += amountUsd - fee;
+    row.payments++;
+    if (confirmed) { row.confirmedUsd += amountUsd; row.confirmedPayments++; } else { row.estimatedUsd += amountUsd; row.estimatedPayments++; }
+    months.set(key, row);
+  };
+  const byMember = new Map<string, AcademyMemberPayment[]>();
+  for (const p of payments) byMember.set(p.member_id, [...(byMember.get(p.member_id) ?? []), p]);
+  const memberById = new Map(withState.map((m) => [m.id, m]));
+  for (const p of payments) {
+    if (!isDate(p.paid_on) || daysBetween(p.paid_on, today) < 0) continue;
+    const m = memberById.get(p.member_id);
+    add(p.paid_on.slice(0, 7), toUsd(Number(p.amount), p.currency, copPerUsd), p.channel ?? m?.channel ?? "otro", true);
+  }
   for (const m of withState) {
     const amountUsd = toUsd(Number(m.price), m.currency, copPerUsd);
+    const mine = [...(byMember.get(m.id) ?? [])];
     for (const d of paidPeriods(m)) {
       if (daysBetween(d, today) < 0) continue; // solo los periodos que ya empezaron
-      const key = d.slice(0, 7);
-      const row = months.get(key) ?? { month: key, grossUsd: 0, feeUsd: 0, netUsd: 0, payments: 0 };
-      const fee = feeFor(m.channel, amountUsd, s);
-      row.grossUsd += amountUsd;
-      row.feeUsd += fee;
-      row.netUsd += amountUsd - fee;
-      row.payments++;
-      months.set(key, row);
+      // ¿Ya hay un pago registrado para este periodo? (mismo inicio ±5 días, o cualquier pago sin fechas)
+      const i = mine.findIndex((p) => (isDate(p.from_date) ? Math.abs(daysBetween(p.from_date, d)) <= 5 : true));
+      if (i >= 0) { mine.splice(i, 1); continue; }
+      add(d.slice(0, 7), amountUsd, m.channel, false);
     }
   }
   const history = [...months.values()].sort((a, b) => a.month.localeCompare(b.month));
-  const collected = history.reduce((acc, r) => ({ gross: acc.gross + r.grossUsd, fee: acc.fee + r.feeUsd, net: acc.net + r.netUsd, payments: acc.payments + r.payments }), { gross: 0, fee: 0, net: 0, payments: 0 });
-  const thisMonth = months.get(today.slice(0, 7)) ?? { month: today.slice(0, 7), grossUsd: 0, feeUsd: 0, netUsd: 0, payments: 0 };
+  const collected = history.reduce(
+    (acc, r) => ({
+      gross: acc.gross + r.grossUsd, fee: acc.fee + r.feeUsd, net: acc.net + r.netUsd, payments: acc.payments + r.payments,
+      confirmed: acc.confirmed + r.confirmedUsd, estimated: acc.estimated + r.estimatedUsd,
+      confirmedPayments: acc.confirmedPayments + r.confirmedPayments, estimatedPayments: acc.estimatedPayments + r.estimatedPayments,
+    }),
+    { gross: 0, fee: 0, net: 0, payments: 0, confirmed: 0, estimated: 0, confirmedPayments: 0, estimatedPayments: 0 },
+  );
+  const thisMonth = months.get(today.slice(0, 7)) ?? emptyMonth(today.slice(0, 7));
 
   // Lo que falta por entrar este mes: cobros con fecha entre hoy y fin de mes.
   const monthEnd = addMonths(`${today.slice(0, 7)}-01`, 1);
@@ -137,6 +205,7 @@ export function computeFinance(members: AcademyMember[], s: FinanceSettings, cop
     history,
     projection,
     ltvNet,
+    renewal: renewalStats(members, today),
   };
 }
 

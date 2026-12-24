@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, Settings2 } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { getCopPerUsd } from "@/lib/fx";
-import { CHANNELS, type AcademyMember } from "@/lib/academyMembers";
+import { channelLabel, CHANNELS, formatDay, type AcademyMember, type AcademyMemberPayment } from "@/lib/academyMembers";
 import { computeFinance, cop, DEFAULT_FINANCE, monthLabel, usd, type FinanceSettings } from "@/lib/academyFinance";
 import { cn } from "@/lib/utils";
 import { FormMessage } from "@/components/FormMessage";
@@ -25,17 +25,21 @@ function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: 
 export default async function FinancePage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { supabase } = await requireAdmin();
-  const [{ data: rows }, { data: settingsRow, error: settingsError }, liveRate] = await Promise.all([
+  const [{ data: rows }, { data: paymentRows }, { data: settingsRow, error: settingsError }, liveRate] = await Promise.all([
     supabase.from("academy_members").select("*"),
+    supabase.from("academy_member_payments").select("*"),
     supabase.from("academy_finance_settings").select("*").eq("id", 1).maybeSingle(),
     getCopPerUsd(),
   ]);
   const rate = liveRate ?? FALLBACK_COP_PER_USD;
   const settings: FinanceSettings = { ...DEFAULT_FINANCE, ...((settingsRow as Partial<FinanceSettings> | null) ?? {}) };
-  const f = computeFinance((rows ?? []) as AcademyMember[], settings, rate);
+  const f = computeFinance((rows ?? []) as AcademyMember[], (paymentRows ?? []) as AcademyMemberPayment[], settings, rate);
   const both = (n: number) => <>{usd(n)} <span className="text-zinc-400">·</span> {cop(n, rate)}</>;
   const maxMonth = Math.max(1, ...f.history.map((h) => h.grossUsd));
   const last = f.projection[f.projection.length - 1];
+  const r = f.renewal;
+  const GOAL = 86;
+  const pctText = (n: number | null) => (n === null ? "—" : `${Math.round(n)}%`);
   const costRows = [...settings.fixed_costs, { name: "", usd: 0 }, { name: "", usd: 0 }, { name: "", usd: 0 }];
 
   return (
@@ -51,13 +55,48 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
       {ok && <div className="mb-4"><FormMessage success="Ajustes guardados." /></div>}
       {error && <div className="mb-4"><FormMessage error={error} /></div>}
 
-      <h2 className="mb-2 text-sm font-semibold tracking-wide text-zinc-500 uppercase">Lo que ya entró <span className="font-normal normal-case">(estimado con las fechas de pago de cada alumno)</span></h2>
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Total cobrado (estimado, bruto)" value={usd(f.collected.gross)} sub={<>{cop(f.collected.gross, rate)} · {f.collected.payments} pagos</>} />
-        <Kpi label="Te quedó (estimado, sin comisiones)" value={usd(f.collected.net)} tone="good" sub={<>Comisiones pagadas: {usd(f.collected.fee)}</>} />
-        <Kpi label="Cobrado este mes (estimado)" value={usd(f.thisMonth.grossUsd)} sub={<>{cop(f.thisMonth.grossUsd, rate)} · {f.thisMonth.payments} pagos</>} />
+      <h2 className="mb-2 text-sm font-semibold tracking-wide text-zinc-500 uppercase">Lo que ya entró</h2>
+      <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Kpi label="Total recibido (bruto)" value={usd(f.collected.gross)} sub={<>{cop(f.collected.gross, rate)} · {f.collected.payments} pagos</>} />
+        <Kpi label="Confirmado" value={usd(f.collected.confirmed)} tone="good" sub={<>{f.collected.confirmedPayments} pagos registrados (Skool, Whop y los «Pagó» del panel)</>} />
+        <Kpi label="Estimado (sin registro)" value={usd(f.collected.estimated)} sub={<>{f.collected.estimatedPayments} periodos que según sus fechas pagó, sobre todo Nequi. Márcalos con «Pagó» para confirmarlos.</>} />
+        <Kpi label="Te quedó (sin comisiones)" value={usd(f.collected.net)} tone="good" sub={<>Comisiones: {usd(f.collected.fee)} · {cop(f.collected.net, rate)}</>} />
+      </div>
+      <div className="mb-8 grid gap-3 sm:grid-cols-2">
+        <Kpi label="Recibido este mes" value={usd(f.thisMonth.grossUsd)} sub={<>{cop(f.thisMonth.grossUsd, rate)} · {f.thisMonth.payments} pagos ({usd(f.thisMonth.confirmedUsd)} confirmado)</>} />
         <Kpi label="Falta por entrar este mes" value={usd(f.pending.usd)} sub={<>{f.pending.count} cobros pendientes hasta fin de mes</>} />
       </div>
+
+      <h2 className="mb-2 text-sm font-semibold tracking-wide text-zinc-500 uppercase">Renovación</h2>
+      <div className="mb-3 grid gap-3 sm:grid-cols-3">
+        <Kpi
+          label="% de renovación (por cobro)"
+          value={pctText(r.pct)}
+          tone={r.pct === null ? undefined : r.pct >= GOAL ? "good" : "bad"}
+          sub={<>{r.renewed} de {r.due} cobros de renovación pasaron · meta {GOAL}%</>}
+        />
+        <Kpi label="Renovaron el 2º mes" value={pctText(r.firstPct)} sub={<>{r.firstRenewed} de {r.firstDue} alumnos a los que ya les tocaba</>} />
+        <Kpi label="No renovaron" value={String(r.misses.length)} tone={r.misses.length ? "bad" : undefined} sub={<>Cuenta cuando pasan los 3 días de gracia sin pago. Solo alumnos desde el 14/11.</>} />
+      </div>
+      {r.misses.length > 0 && (
+        <div className="card mb-8 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="border-b border-zinc-100 text-left text-xs font-semibold text-zinc-500">
+              <tr><th className="px-4 py-2.5">Alumno</th><th className="px-4 py-2.5">Medio</th><th className="px-4 py-2.5">Le tocaba renovar</th><th className="px-4 py-2.5">Estado</th></tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {r.misses.map((x) => (
+                <tr key={x.id}>
+                  <td className="px-4 py-2.5 font-medium"><Link href={`/miembros/control/${x.id}`} className="hover:underline">{x.name}</Link></td>
+                  <td className="px-4 py-2.5">{channelLabel(x.channel)}</td>
+                  <td className="px-4 py-2.5">{formatDay(x.dueOn)}</td>
+                  <td className="px-4 py-2.5">{x.status === "cancelado" ? "Se fue" : <span className="text-red-700">Sin pagar</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <h2 className="mb-2 text-sm font-semibold tracking-wide text-zinc-500 uppercase">MRR (ingreso mensual recurrente)</h2>
       <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -104,7 +143,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
       <div className="card mb-8 overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b border-zinc-100 text-left text-xs font-semibold text-zinc-500">
-            <tr><th className="px-4 py-2.5">Mes</th><th className="px-4 py-2.5">Pagos</th><th className="w-2/5 px-4 py-2.5">Bruto</th><th className="px-4 py-2.5">Comisiones</th><th className="px-4 py-2.5">Neto</th></tr>
+            <tr><th className="px-4 py-2.5">Mes</th><th className="px-4 py-2.5">Pagos</th><th className="w-1/3 px-4 py-2.5">Bruto</th><th className="px-4 py-2.5">Confirmado</th><th className="px-4 py-2.5">Estimado</th><th className="px-4 py-2.5">Comisiones</th><th className="px-4 py-2.5">Neto</th></tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
             {f.history.map((h) => (
@@ -117,13 +156,15 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
                     <span className="shrink-0">{usd(h.grossUsd)}</span>
                   </div>
                 </td>
+                <td className="px-4 py-2.5 text-emerald-700">{usd(h.confirmedUsd)}</td>
+                <td className="px-4 py-2.5 text-zinc-500">{usd(h.estimatedUsd)}</td>
                 <td className="px-4 py-2.5 text-red-700">{usd(h.feeUsd)}</td>
                 <td className="px-4 py-2.5 font-semibold">{usd(h.netUsd)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="px-4 py-2 text-xs text-zinc-500">Calculado con la fecha de entrada y «pagado hasta» de cada alumno (un pago por periodo), incluidos los que ya se fueron.</p>
+        <p className="px-4 py-2 text-xs text-zinc-500">Confirmado: pagos registrados, por la fecha en que entraron. Estimado: periodos que según las fechas de cada alumno ya se pagaron pero no tienen pago registrado. Incluye a los que ya se fueron.</p>
       </div>
 
       <h2 className="mb-2 text-sm font-semibold tracking-wide text-zinc-500 uppercase">Proyección a 12 meses</h2>

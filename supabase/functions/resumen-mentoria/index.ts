@@ -2,6 +2,7 @@
 // escribe el resumen, las decisiones y las tareas del alumno, y los guarda en la llamada.
 // POST { call_id } con el JWT de un admin o coach. La transcripción ya está guardada en la llamada.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { setAiUser, withAiUsage } from "../_shared/ai-usage.ts";
 
 const GEMINI = "https://generativelanguage.googleapis.com";
 const key = () => (Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GEMINI_KEY") ?? Deno.env.get("GOOGLE_API_KEY") ?? "").trim();
@@ -88,7 +89,7 @@ async function generate(prompt: string, deadline: number) {
   throw new Error(busy ? "La IA está saturada. Intenta de nuevo en un minuto." : "No pudimos generar el resumen. Intenta de nuevo.");
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withAiUsage("resumen_mentoria", async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
   const body = await req.json().catch(() => ({}));
@@ -101,6 +102,7 @@ Deno.serve(async (req) => {
   const { data: userData } = await userClient.auth.getUser();
   const user = userData?.user;
   if (!user) return json({ error: "Inicia sesión de nuevo." }, 401);
+  setAiUser(user.id);
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: me } = await admin.from("profiles").select("role, active").eq("id", user.id).single();
@@ -132,4 +134,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return json({ error: String((e as Error)?.message ?? e) }, 502);
   }
-});
+}));

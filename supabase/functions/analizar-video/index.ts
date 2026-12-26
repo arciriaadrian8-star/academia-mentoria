@@ -1,6 +1,7 @@
 // Analiza un video ganador con Gemini y genera un guion nuevo para el producto del alumno.
 // POST { id } con el JWT del alumno. Responde 202 y sigue trabajando en segundo plano.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { setAiUser, withAiUsage } from "../_shared/ai-usage.ts";
 
 const GEMINI = "https://generativelanguage.googleapis.com";
 const key = () => (Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GEMINI_KEY") ?? Deno.env.get("GOOGLE_API_KEY") ?? "").trim();
@@ -325,6 +326,7 @@ async function phaseUpload(id: string, selfUrl: string) {
   const admin = adminClient();
   const { data: row } = await admin.from("ai_scripts").select("*").eq("id", id).single();
   if (!row) return;
+  setAiUser(row.user_id, row.id);
   const attempts = attemptsOf(row);
   const setStage = (stage: string, extra: Record<string, unknown> = {}) =>
     admin.from("ai_scripts").update({ result: { _stage: stage, _attempts: attempts, ...extra } }).eq("id", id);
@@ -369,6 +371,7 @@ async function phaseGenerate(id: string) {
   const { data: row } = await admin.from("ai_scripts").select("*").eq("id", id).single();
   const file = row?.result?._file as { name: string; uri: string; mime: string } | undefined;
   if (!row || row.status !== "procesando" || row.result?._stage !== "subido" || !file) return;
+  setAiUser(row.user_id, row.id);
   // marcar como tomada para que no corra dos veces
   const { data: claimed } = await admin
     .from("ai_scripts")
@@ -399,7 +402,7 @@ async function usedToday(userId: string) {
   return count ?? 0;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withAiUsage("guion_video", async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
 
@@ -418,6 +421,7 @@ Deno.serve(async (req) => {
   const { data: userData } = await userClient.auth.getUser();
   const user = userData?.user;
   if (!user) return json({ error: "No autorizado" }, 401);
+  setAiUser(user.id);
 
   const { data: row } = await userClient
     .from("ai_scripts")
@@ -465,4 +469,4 @@ Deno.serve(async (req) => {
   // @ts-ignore EdgeRuntime existe en Supabase
   EdgeRuntime.waitUntil(phaseUpload(id, selfUrl));
   return json({ ok: true, status: "procesando" }, 202);
-});
+}));

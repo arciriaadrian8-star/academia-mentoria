@@ -19,6 +19,7 @@
 // y la de usos suben a Nano Banana 2. Con 500: las 3 fotos en el económico (~COP 450).
 // Cada landing guarda su gasto real (result.costo), calculado con el conteo de tokens que devuelve Gemini.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { setAiUser, withAiUsage } from "../_shared/ai-usage.ts";
 
 const GEMINI = "https://generativelanguage.googleapis.com";
 const key = () => (Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GEMINI_KEY") ?? Deno.env.get("GOOGLE_API_KEY") ?? "").trim();
@@ -416,6 +417,7 @@ async function claim(id: string, from: string, to: string) {
 async function phaseText(id: string, selfUrl: string) {
   const row = await claim(id, "texto_pendiente", "texto");
   if (!row) return;
+  setAiUser(row.user_id, row.id);
   try {
     if (!key()) throw new Error("Falta configurar GEMINI_API_KEY en los secretos de Supabase.");
     const photos = await loadPhotos(row);
@@ -486,6 +488,7 @@ async function makeSlotImage(row: Row, slot: Slot, result: Record<string, unknow
 async function phaseImages(id: string) {
   const row = await claim(id, "imagenes_pendiente", "imagenes");
   if (!row) return;
+  setAiUser(row.user_id, row.id);
   const admin = adminClient();
   const result = { ...(row.result ?? {}) } as Record<string, unknown>;
   delete result._stage;
@@ -561,7 +564,7 @@ async function ensureSharedDelivery() {
   return { ok: true, created: true };
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withAiUsage("landing", async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
 
@@ -588,6 +591,7 @@ Deno.serve(async (req) => {
   const { data: userData } = await userClient.auth.getUser();
   const user = userData?.user;
   if (!user) return json({ error: "No autorizado" }, 401);
+  setAiUser(user.id);
 
   const { data: row } = await userClient.from("ai_landings").select("id, user_id, status, result, mode").eq("id", id).maybeSingle();
   if (!row || row.user_id !== user.id) return json({ error: "No encontrado" }, 404);
@@ -657,4 +661,4 @@ Deno.serve(async (req) => {
   // @ts-ignore EdgeRuntime existe en Supabase
   EdgeRuntime.waitUntil(phaseText(id, selfUrl));
   return json({ ok: true, status: "procesando" }, 202);
-});
+}));

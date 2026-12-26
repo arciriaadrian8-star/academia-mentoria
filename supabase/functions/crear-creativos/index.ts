@@ -5,6 +5,7 @@
 // POST { id } con el JWT del alumno. Responde 202 y sigue trabajando en segundo plano.
 // Puntos: descuenta settings.points_creativos (acción «creativos»). Si la IA falla, se devuelven.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { setAiUser, withAiUsage } from "../_shared/ai-usage.ts";
 
 const GEMINI = "https://generativelanguage.googleapis.com";
 const key = () => (Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GEMINI_KEY") ?? Deno.env.get("GOOGLE_API_KEY") ?? "").trim();
@@ -215,6 +216,7 @@ async function run(id: string) {
   const admin = adminClient();
   const { data: row } = await admin.from("ai_creatives").select("*").eq("id", id).single();
   if (!row) return;
+  setAiUser(row.user_id, row.id);
   try {
     if (!key()) throw new FriendlyError(MSG.config, "Falta GEMINI_API_KEY");
     await admin.from("ai_creatives").update({ result: { _stage: "generando" } }).eq("id", id);
@@ -229,7 +231,7 @@ async function run(id: string) {
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withAiUsage("creativos", async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
   const { id } = await req.json().catch(() => ({}));
@@ -240,6 +242,7 @@ Deno.serve(async (req) => {
   const { data: userData } = await userClient.auth.getUser();
   const user = userData?.user;
   if (!user) return json({ error: "No autorizado" }, 401);
+  setAiUser(user.id);
 
   const { data: row } = await userClient.from("ai_creatives").select("id, user_id, status, result").eq("id", id).maybeSingle();
   if (!row || row.user_id !== user.id) return json({ error: "No encontrado" }, 404);
@@ -268,4 +271,4 @@ Deno.serve(async (req) => {
   // @ts-ignore EdgeRuntime existe en Supabase
   EdgeRuntime.waitUntil(run(id));
   return json({ ok: true, status: "procesando" }, 202);
-});
+}));

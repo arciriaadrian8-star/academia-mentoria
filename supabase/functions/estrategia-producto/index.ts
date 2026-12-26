@@ -4,6 +4,7 @@
 // POST { drop_id }  → estrategia de todos los productos de la tanda que no la tienen (o fallaron).
 // Responde 202 y trabaja en segundo plano; cada producto guarda su propio estado.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { setAiUser, withAiUsage } from "../_shared/ai-usage.ts";
 
 const GEMINI = "https://generativelanguage.googleapis.com";
 const key = () => (Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GEMINI_KEY") ?? Deno.env.get("GOOGLE_API_KEY") ?? "").trim();
@@ -220,7 +221,7 @@ async function runMany(products: Product[], dropCountry: string) {
   await Promise.all(workers);
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withAiUsage("estrategia", async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
   const { id, drop_id } = await req.json().catch(() => ({}));
@@ -231,6 +232,7 @@ Deno.serve(async (req) => {
   const { data: userData } = await userClient.auth.getUser();
   const user = userData?.user;
   if (!user) return json({ error: "No autorizado" }, 401);
+  setAiUser(user.id);
 
   const admin = adminClient();
   const { data: profile } = await admin.from("profiles").select("role, active").eq("id", user.id).single();
@@ -258,4 +260,4 @@ Deno.serve(async (req) => {
   // @ts-ignore EdgeRuntime existe en Supabase
   EdgeRuntime.waitUntil(runMany(list, drop?.country ?? "Colombia"));
   return json({ ok: true, count: list.length }, 202);
-});
+}));

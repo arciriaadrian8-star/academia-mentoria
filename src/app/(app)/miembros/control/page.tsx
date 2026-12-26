@@ -96,6 +96,9 @@ export default async function MembershipControlPage({
         <Link href="/miembros/control/finanzas" className="btn btn-secondary">
           <BarChart3 className="size-4" /> Finanzas
         </Link>
+        <Link href="/miembros/control/consumo-ia" className="btn btn-secondary">
+          <Sparkles className="size-4" /> Consumo de IA
+        </Link>
         <Link href="/miembros/control/nuevo" className="btn btn-primary">
           <Plus className="size-4" /> Agregar alumno
         </Link>

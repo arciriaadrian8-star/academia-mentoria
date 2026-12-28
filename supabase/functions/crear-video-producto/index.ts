@@ -98,7 +98,7 @@ QUÉ ENTREGAR
   - "funcion": 2 a 4 palabras.
   - "voz": lo que dice la voz en off, de 9 a 14 palabras por escena. Suena como una persona que le cuenta algo a una amiga, no como un catálogo: cosas concretas que se ven en la escena, nada de «comodidad todo el día» o «calidad superior». La escena 1 nombra un momento molesto que el cliente reconoce de su día, mejor en pregunta, y NO menciona la solución ni dice que ahora es fácil (ejemplo de otro producto: «¿Otra vez buscando las llaves en el fondo del bolso?»). Las cinco escenas se leen seguidas como un solo mensaje. Escribe los números con letras.
   - "texto_pantalla": máximo 5 palabras. En la escena 1 es el titular del gancho; en la última, la oferta.
-  - "que_se_ve": una frase.
+  - "que_se_ve": una frase corta para el alumno («Una mujer se acomoda la tira frente al espejo»), sin {PERSONAJE} ni {LUGAR}.
   - "prompt_imagen": en español, para crear la imagen de la escena en Flow con la foto del producto como referencia. Si el producto se ve, empieza con «Usa la imagen adjunta como referencia exacta del producto (misma forma, color y detalles).». Si la escena muestra el problema y el producto todavía no aparece, no pongas esa frase y di «el producto no aparece». Donde se vea la persona escribe {PERSONAJE} (si solo salen las manos, di «las manos de una mujer» o «de un hombre») y donde vaya el sitio escribe {LUGAR}, tal cual: el sistema pone la descripción completa. Cada imagen se crea por separado, así que nunca escribas «la misma mujer» ni «la misma habitación». Di siempre qué ropa lleva puesta. Una sola escena por imagen, nunca collages. Encuadre, vertical 9:16, foto realista de celular, sin texto escrito.
   - "prompt_video": en español, para animar esa imagen 8 segundos. UNA acción simple, movimiento de cámara suave, «el producto no cambia de forma ni de color», «la persona no habla» (aquí di solo «la persona», sin describirla), «sin texto en pantalla ni música».
   - "revisar": el error típico de la IA en esa escena que el alumno debe vigilar (manos, producto que cambia, etc.).
@@ -271,7 +271,7 @@ async function run(id: string) {
     const { anuncios_utiles, hechos: _hechos, personaje, lugar, ...pack } = result;
     // Flow crea cada imagen por separado: la descripción completa va en todas para que la persona y el lugar no cambien.
     const fill = (s: unknown) => mayuscula(String(s ?? "").replaceAll("{PERSONAJE}", sinPunto(personaje)).replaceAll("{LUGAR}", sinPunto(lugar)));
-    pack.escenas = pack.escenas.map((s: Record<string, string>) => ({ ...s, que_se_ve: fill(s.que_se_ve), prompt_imagen: fill(s.prompt_imagen), prompt_video: fill(s.prompt_video) }));
+    pack.escenas = pack.escenas.map((s: Record<string, string>) => ({ ...s, que_se_ve: s.que_se_ve.replaceAll("{PERSONAJE}", "la persona").replaceAll("{LUGAR}", "el lugar"), prompt_imagen: fill(s.prompt_imagen), prompt_video: fill(s.prompt_video) }));
     const useful = new Set((Array.isArray(anuncios_utiles) ? anuncios_utiles : []).map(Number));
     const used = ads
       .filter((_, i) => useful.has(i + 1))

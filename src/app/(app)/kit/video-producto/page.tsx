@@ -8,9 +8,9 @@ import { EmptyState, PageHeader } from "@/components/PageHeader";
 import { VideoPackForm } from "./VideoPackForm";
 
 const STEPS = [
-  ["1", "La IA investiga", "Mira los anuncios que funcionan para tu tipo de producto y escribe el guion."],
-  ["2", "Creas 5 clips gratis en Flow", "Copias cada prompt y subes la foto de tu producto. Son los 50 créditos gratis de un día."],
-  ["3", "MakeDrop lo edita", "Subes los clips y sale el video con voz, cortes y subtítulos, sin marca de agua."],
+  ["1", "Escribes tu producto", "La IA mira los anuncios que están funcionando en MakeDrop y escribe 3 guiones distintos."],
+  ["2", "Pegas un mensaje en Flow", "Un clic copia todo y abre Google Flow, que crea las 5 escenas con tus créditos gratis."],
+  ["3", "MakeDrop lo edita", "Subes los clips y sale el video con voz, cortes y subtítulos. Gratis, sin límite y sin marca de agua."],
 ];
 
 export default async function VideoPacksPage({ searchParams }: { searchParams: Promise<{ producto?: string }> }) {
@@ -29,7 +29,7 @@ export default async function VideoPacksPage({ searchParams }: { searchParams: P
       <Link href="/kit" className="mb-4 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900">
         <ArrowLeft className="size-4" /> Kit COD
       </Link>
-      <PageHeader title={VIDEO_TOOL_NAME} description="De tu producto a un video listo para pautar: investigación, prompts para Google Flow, voz en off y edición automática.">
+      <PageHeader title={VIDEO_TOOL_NAME} description="Escribe tu producto y recibe 3 guiones basados en los anuncios que funcionan, listos para Google Flow.">
         {points.balance !== null && (
           <span className="chip bg-zinc-100 py-1 text-zinc-700">
             <Coins className="size-3.5 text-amber-500" /> {points.balance} puntos disponibles
@@ -50,9 +50,9 @@ export default async function VideoPacksPage({ searchParams }: { searchParams: P
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <VideoPackForm product={producto?.slice(0, 120)} points={points} cost={settings.points_video} />
         <div className="space-y-3">
-          <h2 className="font-semibold">Mis videos</h2>
+          <h2 className="font-semibold">Mis productos</h2>
           {rows.length === 0 ? (
-            <EmptyState title="Aún no has creado videos">Escribe tu producto en el formulario para empezar.</EmptyState>
+            <EmptyState title="Aún no has analizado productos">Escribe tu producto en el formulario para empezar.</EmptyState>
           ) : (
             rows.map((r) => (
               <Link key={r.id} href={`/kit/video-producto/${r.id}`} className="card flex items-center gap-3 p-4 transition hover:shadow-md">

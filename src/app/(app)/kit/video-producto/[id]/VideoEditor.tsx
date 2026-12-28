@@ -1,22 +1,24 @@
 "use client";
 
 import "@fontsource/montserrat/800.css";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Download, Film, Loader2, Mic, Music, Upload } from "lucide-react";
 import { FormMessage } from "@/components/FormMessage";
-import { MAX_VOICES, VOICES, type VideoScene } from "@/lib/videoPacks";
+import { VOICES, type VideoScene } from "@/lib/videoPacks";
 import { cn } from "@/lib/utils";
-import { createVoice } from "../actions";
 
+type VoiceMessage = { type: "descarga"; percent: number } | { type: "frase"; done: number } | { type: "listo"; wavs: ArrayBuffer[] } | { type: "error" };
 type Clip = { file: File; url: string; start: number; duration: number };
 
-export function VideoEditor({ id, name, scenes, voice, voiceUrls, voiceCount }: { id: string; name: string; scenes: VideoScene[]; voice: string | null; voiceUrls: string[]; voiceCount: number }) {
+export function VideoEditor({ name, scenes }: { name: string; scenes: VideoScene[] }) {
   const [clips, setClips] = useState<(Clip | null)[]>(() => scenes.map(() => null));
   const [own, setOwn] = useState<(File | null)[]>(() => scenes.map(() => null));
   const [labels, setLabels] = useState(() => scenes.map((s) => s.texto_pantalla));
   const [music, setMusic] = useState<File | null>(null);
-  const [picked, setPicked] = useState<string>(voice ?? VOICES[0].id);
-  const [voicing, startVoice] = useTransition();
+  const [voices, setVoices] = useState<{ blob: Blob; url: string }[]>([]);
+  const [sid, setSid] = useState<number>(VOICES[0].sid);
+  const [voicing, setVoicing] = useState<string | null>(null);
+  const worker = useRef<Worker | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [output, setOutput] = useState<string | null>(null);
@@ -25,7 +27,11 @@ export function VideoEditor({ id, name, scenes, voice, voiceUrls, voiceCount }: 
   const urls = useRef(new Set<string>());
   useEffect(() => {
     const all = urls.current;
-    return () => all.forEach((u) => URL.revokeObjectURL(u));
+    return () => {
+      all.forEach((u) => URL.revokeObjectURL(u));
+      worker.current?.terminate();
+      worker.current = null;
+    };
   }, []);
   const objectUrl = (b: Blob) => {
     const u = URL.createObjectURL(b);
@@ -51,20 +57,49 @@ export function VideoEditor({ id, name, scenes, voice, voiceUrls, voiceCount }: 
     const clip: Clip = { file, url: objectUrl(file), start: 0, duration: 0 };
     setClips((c) => c.map((x, j) => (j === i ? clip : x)));
   }
+  /** Sube varios clips de una vez: se ordenan por «ESCENA 1…5» si el nombre lo dice; si no, en el orden elegido. */
+  function pickAll(list: FileList | null) {
+    const files = Array.from(list ?? []).filter((f) => /^(video|image)\//.test(f.type));
+    if (!files.length) return;
+    invalidate();
+    const numbers = files.map((f) => Number(/escena[\s_-]*([1-9])/i.exec(f.name)?.[1] ?? 0));
+    const named = numbers.every((n) => n >= 1 && n <= scenes.length) && new Set(numbers).size === files.length;
+    const next = [...clips];
+    files.slice(0, scenes.length).forEach((file, i) => {
+      const at = named ? numbers[i] - 1 : i;
+      release(next[at]?.url);
+      next[at] = { file, url: objectUrl(file), start: 0, duration: 0 };
+    });
+    setClips(next);
+  }
   const patchClip = (i: number, url: string, patch: Partial<Clip>) => setClips((c) => c.map((x, j) => (j === i && x?.url === url ? { ...x, ...patch } : x)));
 
-  const hasAudio = (i: number) => Boolean(own[i] || voiceUrls[i]);
+  const hasAudio = (i: number) => Boolean(own[i] || voices[i]);
   const missingClips = clips.filter((c) => !c).length;
   const missingVoice = scenes.some((_, i) => !hasAudio(i));
   const busy = progress !== null;
 
   function makeVoice() {
     setError("");
-    startVoice(async () => {
-      const res = await createVoice(id, picked);
-      if (res.error) setError(res.error);
-      else invalidate();
-    });
+    setVoicing("Preparando la voz…");
+    const w = (worker.current ??= new Worker(new URL("./voice.worker.ts", import.meta.url), { type: "module" }));
+    const fail = () => {
+      setVoicing(null);
+      setError("No se pudo generar la voz. Revisa tu conexión y vuelve a intentarlo en Google Chrome, o sube tu propia voz.");
+    };
+    w.onerror = fail;
+    w.onmessage = ({ data }: MessageEvent<VoiceMessage>) => {
+      if (data.type === "descarga") setVoicing(`Descargando la voz (solo la primera vez)… ${data.percent} %`);
+      else if (data.type === "frase") setVoicing(`Grabando la voz… ${data.done} de ${scenes.length}`);
+      else if (data.type === "error") fail();
+      else {
+        voices.forEach((v) => release(v.url));
+        invalidate();
+        setVoices(data.wavs.map((b) => new Blob([b], { type: "audio/wav" })).map((blob) => ({ blob, url: objectUrl(blob) })));
+        setVoicing(null);
+      }
+    };
+    w.postMessage({ texts: scenes.map((s) => s.voz), sid });
   }
 
   async function build() {
@@ -74,17 +109,7 @@ export function VideoEditor({ id, name, scenes, voice, voiceUrls, voiceCount }: 
     try {
       const { renderVideo, RenderError } = await import("./render");
       friendly = (e) => e instanceof RenderError;
-      const input = await Promise.all(
-        scenes.map(async (s, i) => {
-          let audio: Blob | null = own[i];
-          if (!audio) {
-            const res = await fetch(voiceUrls[i]);
-            if (!res.ok) throw new Error(`voz ${res.status}`);
-            audio = await res.blob();
-          }
-          return { voz: s.voz, rotulo: labels[i].trim(), media: clips[i]!.file, start: clips[i]!.start, audio };
-        }),
-      );
+      const input = scenes.map((s, i) => ({ voz: s.voz, rotulo: labels[i].trim(), media: clips[i]!.file, start: clips[i]!.start, audio: own[i] ?? voices[i].blob }));
       setOutput(objectUrl(await renderVideo(input, music, setProgress)));
     } catch (e) {
       console.error(e);
@@ -101,20 +126,24 @@ export function VideoEditor({ id, name, scenes, voice, voiceUrls, voiceCount }: 
         <div className="flex flex-wrap items-end gap-2">
           <div>
             <label className="label" htmlFor="voz">Voz de IA</label>
-            <select id="voz" value={picked} onChange={(e) => setPicked(e.target.value)} className="input w-auto" disabled={voicing || busy}>
-              {VOICES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+            <select id="voz" value={sid} onChange={(e) => setSid(Number(e.target.value))} className="input w-auto" disabled={voicing !== null || busy}>
+              {VOICES.map((v) => <option key={v.sid} value={v.sid}>{v.label}</option>)}
             </select>
           </div>
-          <button type="button" className="btn btn-primary" onClick={makeVoice} disabled={voicing || busy || voiceCount >= MAX_VOICES}>
-            {voicing && <Loader2 className="size-4 animate-spin" />}
-            {voicing ? "Generando la voz..." : voiceUrls.length ? "Cambiar la voz" : "Generar la voz"}
+          <button type="button" className="btn btn-primary" onClick={makeVoice} disabled={voicing !== null || busy}>
+            {voicing !== null && <Loader2 className="size-4 animate-spin" />}
+            {voicing ?? (voices.length ? "Volver a generar la voz" : "Generar la voz gratis")}
           </button>
         </div>
         <p className="text-xs text-zinc-500">
-          Incluida en el video: te quedan {Math.max(0, MAX_VOICES - voiceCount)} de {MAX_VOICES}. También puedes grabarte con el celular y subir tu voz en cada escena.
+          Gratis y sin límite. La primera vez descarga unos 145 MB: hazlo con wifi. También puedes grabarte con el celular y subir tu voz en cada escena.
         </p>
       </div>
 
+      <label className={cn("btn w-full cursor-pointer", missingClips ? "btn-primary" : "btn-secondary")}>
+        <Upload className="size-4" /> Subir los {scenes.length} clips de una vez
+        <input type="file" multiple accept="video/mp4,video/quicktime,video/webm,image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={(e) => pickAll(e.target.files)} />
+      </label>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {scenes.map((s, i) => {
           const clip = clips[i];
@@ -188,7 +217,7 @@ export function VideoEditor({ id, name, scenes, voice, voiceUrls, voiceCount }: 
               )}
 
               <div className="space-y-1 text-xs">
-                {!own[i] && voiceUrls[i] && <audio src={voiceUrls[i]} controls preload="none" className="h-8 w-full" />}
+                {!own[i] && voices[i] && <audio src={voices[i].url} controls preload="none" className="h-8 w-full" />}
                 <label className="cursor-pointer font-medium text-brand hover:underline">
                   {own[i] ? `Tu voz: ${own[i]!.name}` : "Subir mi propia voz"}
                   <input
@@ -222,7 +251,7 @@ export function VideoEditor({ id, name, scenes, voice, voiceUrls, voiceCount }: 
         </label>
         <p className="text-xs text-zinc-500">Usa solo música con permiso comercial. Si no tienes, agrégala al publicar desde la biblioteca de Meta o TikTok.</p>
         <FormMessage error={error} />
-        <button type="button" className="btn btn-primary w-full" onClick={build} disabled={busy || voicing || missingClips > 0 || missingVoice}>
+        <button type="button" className="btn btn-primary w-full" onClick={build} disabled={busy || voicing !== null || missingClips > 0 || missingVoice}>
           {busy && <Loader2 className="size-4 animate-spin" />}
           {busy
             ? `Armando tu video… ${progress} %`
@@ -242,25 +271,6 @@ export function VideoEditor({ id, name, scenes, voice, voiceUrls, voiceCount }: 
           </div>
         )}
       </div>
-
-      <details className="card p-5 text-sm text-zinc-700">
-        <summary className="cursor-pointer font-semibold">Prefiero editarlo en Picsart</summary>
-        <p className="mt-2 rounded-lg bg-amber-50 p-2.5 text-amber-900">
-          Picsart avisa que los videos exportados con la cuenta gratis llevan marca de agua. Úsalo para retocar, o arma aquí la versión que vas a pautar.
-        </p>
-        <ol className="mt-3 list-decimal space-y-1.5 pl-5">
-          <li>Crea un proyecto de video vertical (9:16) y sube los 5 clips en orden.</li>
-          <li>Silencia el sonido original de los clips.</li>
-          <li>Agrega la voz de cada escena y recorta cada clip a lo que dura su frase.</li>
-          <li>Escribe los subtítulos en grupos de 2 o 3 palabras, grandes, blancos con borde negro y en la mitad baja de la pantalla.</li>
-          <li>Pon el titular del gancho arriba en la escena 1 y la oferta abajo en la última.</li>
-        </ol>
-        {voiceUrls.length > 0 && (
-          <p className="mt-3 flex flex-wrap gap-3">
-            {voiceUrls.map((u, i) => <a key={u} href={u} target="_blank" rel="noreferrer" className="font-medium text-brand hover:underline">Voz {i + 1}</a>)}
-          </p>
-        )}
-      </details>
     </div>
   );
 }

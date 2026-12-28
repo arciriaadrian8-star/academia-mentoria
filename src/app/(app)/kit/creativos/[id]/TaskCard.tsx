@@ -24,7 +24,7 @@ export function CopyAndOpen({ text, url, label }: { text: string; url: string; l
       }}
     >
       {copied ? <Check className="size-3.5" /> : <ExternalLink className="size-3.5" />}
-      {copied ? "Copiado · pégalo con Ctrl+V" : `Copiar y ${label.toLowerCase()}`}
+      {copied ? "Copiado · pégalo con Ctrl+V" : `Copiar y ${label[0].toLowerCase() + label.slice(1)}`}
     </button>
   );
 }

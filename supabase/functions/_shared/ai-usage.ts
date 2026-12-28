@@ -23,9 +23,6 @@ const PRICES: Record<string, { input: number; output: number }> = {
   "gemini-2.5-flash": { input: 0.3, output: 2.5 },
   "gemini-flash-lite-latest": { input: 0.1, output: 0.4 },
   "gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
-  // Voz: 25 tokens de audio por segundo. Precio de la 3.8 desde el 1 de enero de 2027.
-  "gemini-3.8-flash-tts": { input: 0.5, output: 18 },
-  "gemini-2.5-flash-preview-tts": { input: 0.5, output: 10 },
 };
 const DEFAULT_PRICE = { input: 0.5, output: 3 }; // modelos flash recientes (gemini-flash-latest)
 
@@ -40,7 +37,7 @@ export function geminiUsd(model: string, usage: Usage) {
 let admin: any = null;
 const db = () => (admin ??= createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!));
 
-async function record(ctx: Ctx, model: string, usage: Usage) {
+async function record(ctx: Ctx, model: string, usage: Usage, free = false) {
   if (!usage) return;
   const { error } = await db().from("ai_usage_log").insert({
     user_id: ctx.userId,
@@ -50,7 +47,7 @@ async function record(ctx: Ctx, model: string, usage: Usage) {
     prompt_tokens: Number(usage.promptTokenCount ?? 0),
     output_tokens: Number(usage.candidatesTokenCount ?? 0),
     thoughts_tokens: Number(usage.thoughtsTokenCount ?? 0),
-    usd: Math.round(geminiUsd(model, usage) * 1e6) / 1e6,
+    usd: free ? 0 : Math.round(geminiUsd(model, usage) * 1e6) / 1e6,
   });
   if (error) console.error(`ai_usage_log: ${error.message}`);
 }
@@ -67,7 +64,9 @@ function patchFetch() {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (ctx && res.ok && url.includes("generativelanguage.googleapis.com") && url.includes(":generateContent")) {
         const model = url.match(/models\/([^:/?]+):generateContent/)?.[1] ?? "desconocido";
-        const job = res.clone().json().then((d) => record(ctx, model, d?.usageMetadata)).catch(() => {});
+        const freeKey = Deno.env.get("GEMINI_FREE_API_KEY");
+        const free = Boolean(freeKey && url.includes(freeKey)); // clave de un proyecto sin facturación
+        const job = res.clone().json().then((d) => record(ctx, model, d?.usageMetadata, free)).catch(() => {});
         // @ts-ignore EdgeRuntime existe en Supabase
         if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(job);
       }

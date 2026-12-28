@@ -54,7 +54,7 @@ const TOOLS: Tool[] = [
     href: "/kit/video-producto",
     kitOnly: true,
     title: "Creador de videos",
-    text: "Escribe tu producto: la IA mira qué anuncios funcionan, te da los prompts para Flow gratis, la voz y arma el video con subtítulos.",
+    text: "Escribe tu producto: la IA mira qué anuncios funcionan y te da 3 guiones listos para Flow gratis. Luego edita tu video aquí, sin límite.",
     icon: Clapperboard,
     tag: "Nuevo",
   },

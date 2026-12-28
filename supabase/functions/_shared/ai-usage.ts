@@ -23,6 +23,9 @@ const PRICES: Record<string, { input: number; output: number }> = {
   "gemini-2.5-flash": { input: 0.3, output: 2.5 },
   "gemini-flash-lite-latest": { input: 0.1, output: 0.4 },
   "gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
+  // Voz: 25 tokens de audio por segundo. Precio de la 3.8 desde el 1 de enero de 2027.
+  "gemini-3.8-flash-tts": { input: 0.5, output: 18 },
+  "gemini-2.5-flash-preview-tts": { input: 0.5, output: 10 },
 };
 const DEFAULT_PRICE = { input: 0.5, output: 3 }; // modelos flash recientes (gemini-flash-latest)
 

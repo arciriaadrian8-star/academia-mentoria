@@ -10,6 +10,7 @@ import {
   Flag,
   BarChart3,
   Calculator,
+  Clapperboard,
   ClipboardCheck,
   LayoutDashboard,
   LayoutTemplate,
@@ -45,6 +46,7 @@ const GROUPS: Group[] = [
     items: [
       { href: "/kit/landing", label: "Landing con IA", icon: LayoutTemplate },
       { href: "/kit/creativos", label: "Estudio de creativos", icon: Megaphone },
+      { href: "/kit/video-producto", label: "Creador de videos", icon: Clapperboard, badge: "Nuevo" },
       { href: "/kit/video-ia", label: "Guion IA desde video", icon: Wand2 },
       { href: "/kit/prompts", label: "Prompts y guiones", icon: Sparkles },
     ],

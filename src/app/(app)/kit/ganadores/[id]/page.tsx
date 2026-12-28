@@ -53,6 +53,9 @@ export default async function WinningProductPage({ params }: { params: Promise<{
               <Link href={`/kit/creativos?producto=${q}`} className="btn btn-primary">
                 <Megaphone className="size-4" /> Crear creativos
               </Link>
+              <Link href={`/kit/video-producto?producto=${q}`} className="btn btn-secondary">
+                <Clapperboard className="size-4" /> Crear video
+              </Link>
               <CalcButton price={price} cost={p.supplier_cost ? Number(p.supplier_cost) : null} />
               {p.supplier_url && (
                 <a href={p.supplier_url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">

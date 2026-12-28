@@ -4,7 +4,15 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
-export function Waiting({ since }: { since: string }) {
+export function Waiting({
+  since,
+  title = "La IA está creando tus ángulos, prompts y guion…",
+  hint = "suele tardar entre 20 y 60 segundos",
+}: {
+  since: string;
+  title?: string;
+  hint?: string;
+}) {
   const router = useRouter();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -19,8 +27,8 @@ export function Waiting({ since }: { since: string }) {
   return (
     <div className="card flex flex-col items-center gap-3 p-10 text-center">
       <Loader2 className="size-10 animate-spin text-brand" />
-      <p className="text-lg font-semibold">La IA está creando tus ángulos, prompts y guion…</p>
-      <p className="text-sm text-zinc-500 tabular-nums">{seconds} s · suele tardar entre 20 y 60 segundos. Puedes salir y volver luego.</p>
+      <p className="text-lg font-semibold">{title}</p>
+      <p className="text-sm text-zinc-500 tabular-nums">{seconds} s · {hint}. Puedes salir y volver luego.</p>
     </div>
   );
 }

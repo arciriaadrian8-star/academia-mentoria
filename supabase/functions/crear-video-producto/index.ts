@@ -92,17 +92,17 @@ QUÉ ENTREGAR
 - "anuncios_utiles": los números de los anuncios de la lista que de verdad son del mismo tipo de producto. Si ninguno sirve, lista vacía.
 - "investigacion": qué está funcionando para vender este tipo de producto. "resumen" (2 o 3 frases), "gancho" (cómo abren los que funcionan), "estructura" (en qué orden cuentan la historia), "angulo" (el que vas a usar y por qué), "objeciones" (3 dudas que frenan la compra). Básate solo en lo que tienes arriba; si hay poca evidencia, dilo.
 - "titulo": nombre corto del video.
-- "personaje": una sola persona adulta para todo el video: edad, rasgos latinos, pelo, cuerpo y expresión habitual. Sin ropa.
-- "lugar": un solo lugar para todo el video: habitación, colores, muebles y luz natural.
+- "personaje": una sola persona adulta para todo el video: edad, rasgos latinos, pelo, y cuerpo, sin nombrar la ropa ni la expresión. En minúscula y con artículo: «una mujer colombiana de treinta años, …».
+- "lugar": un solo lugar para todo el video: sitio, colores, un mueble y luz natural, en una frase corta. En minúscula y con artículo: «una cocina pequeña de paredes blancas, …».
 - "escenas": EXACTAMENTE ${SCENES}, en este orden: gancho (el problema o una pregunta que frene el dedo), la solución entra en pantalla, demostración de cerca, producto en uso con el resultado, cierre con la oferta y pago al recibir.
   - "funcion": 2 a 4 palabras.
-  - "voz": lo que dice la voz en off, de 9 a 14 palabras por escena. Suena como una persona que le cuenta algo a una amiga, no como un catálogo: cosas concretas que se ven en la escena, nada de «comodidad todo el día» o «calidad superior». Las cinco escenas se leen seguidas como un solo mensaje. Escribe los números con letras.
+  - "voz": lo que dice la voz en off, de 9 a 14 palabras por escena. Suena como una persona que le cuenta algo a una amiga, no como un catálogo: cosas concretas que se ven en la escena, nada de «comodidad todo el día» o «calidad superior». La escena 1 nombra un momento molesto que el cliente reconoce de su día, mejor en pregunta, y NO menciona la solución ni dice que ahora es fácil (ejemplo de otro producto: «¿Otra vez buscando las llaves en el fondo del bolso?»). Las cinco escenas se leen seguidas como un solo mensaje. Escribe los números con letras.
   - "texto_pantalla": máximo 5 palabras. En la escena 1 es el titular del gancho; en la última, la oferta.
   - "que_se_ve": una frase.
-  - "prompt_imagen": en español, para crear la imagen de la escena en Flow con la foto del producto como referencia. Si el producto se ve, empieza con «Usa la imagen adjunta como referencia exacta del producto (misma forma, color y detalles).». Si la escena muestra el problema y el producto todavía no aparece, no pongas esa frase y di «el producto no aparece». Donde vaya la persona escribe {PERSONAJE} y donde vaya el sitio escribe {LUGAR}, tal cual: el sistema pone la descripción completa. Cada imagen se crea por separado, así que nunca escribas «la misma mujer» ni «la misma habitación». Di siempre qué ropa lleva puesta. Una sola escena por imagen, nunca collages. Encuadre, vertical 9:16, foto realista de celular, sin texto escrito.
+  - "prompt_imagen": en español, para crear la imagen de la escena en Flow con la foto del producto como referencia. Si el producto se ve, empieza con «Usa la imagen adjunta como referencia exacta del producto (misma forma, color y detalles).». Si la escena muestra el problema y el producto todavía no aparece, no pongas esa frase y di «el producto no aparece». Donde se vea la persona escribe {PERSONAJE} (si solo salen las manos, di «las manos de una mujer» o «de un hombre») y donde vaya el sitio escribe {LUGAR}, tal cual: el sistema pone la descripción completa. Cada imagen se crea por separado, así que nunca escribas «la misma mujer» ni «la misma habitación». Di siempre qué ropa lleva puesta. Una sola escena por imagen, nunca collages. Encuadre, vertical 9:16, foto realista de celular, sin texto escrito.
   - "prompt_video": en español, para animar esa imagen 8 segundos. UNA acción simple, movimiento de cámara suave, «el producto no cambia de forma ni de color», «la persona no habla» (aquí di solo «la persona», sin describirla), «sin texto en pantalla ni música».
   - "revisar": el error típico de la IA en esa escena que el alumno debe vigilar (manos, producto que cambia, etc.).
-- "ganchos_alternativos": 3 versiones de la voz de la escena 1, de 9 a 14 palabras, para probar.
+- "ganchos_alternativos": 3 versiones de la voz de la escena 1 con ideas distintas entre sí y las mismas reglas, de 9 a 14 palabras, para probar.
 - "texto_anuncio": texto principal del anuncio, con emojis moderados y la oferta. "titulo_anuncio": máximo 40 caracteres.
 
 REGLAS
@@ -175,6 +175,7 @@ async function generate(parts: Part[], deadline: number) {
 }
 
 const sinPunto = (s: unknown) => String(s ?? "").trim().replace(/\.$/, "");
+const mayuscula = (s: string) => s.replace(/(^|[.!?] )(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase());
 
 function toBase64(bytes: Uint8Array) {
   let bin = "";
@@ -269,7 +270,7 @@ async function run(id: string) {
     }
     const { anuncios_utiles, hechos: _hechos, personaje, lugar, ...pack } = result;
     // Flow crea cada imagen por separado: la descripción completa va en todas para que la persona y el lugar no cambien.
-    const fill = (s: unknown) => String(s ?? "").replaceAll("{PERSONAJE}", sinPunto(personaje)).replaceAll("{LUGAR}", sinPunto(lugar));
+    const fill = (s: unknown) => mayuscula(String(s ?? "").replaceAll("{PERSONAJE}", sinPunto(personaje)).replaceAll("{LUGAR}", sinPunto(lugar)));
     pack.escenas = pack.escenas.map((s: Record<string, string>) => ({ ...s, que_se_ve: fill(s.que_se_ve), prompt_imagen: fill(s.prompt_imagen), prompt_video: fill(s.prompt_video) }));
     const useful = new Set((Array.isArray(anuncios_utiles) ? anuncios_utiles : []).map(Number));
     const used = ads

@@ -319,11 +319,16 @@ function toWav(pcm: Uint8Array, rate: number) {
 
 async function speak(text: string, voice: string, country: string, deadline: number) {
   let detail = "";
+  const style = `Voz en off de un anuncio corto para redes, en español de ${country}, como una persona que le recomienda algo a una amiga. Tono cálido, seguro y con energía; ritmo ágil, sin pausas largas.`;
+  // Una frase de 9 a 14 palabras dura entre 3 y 6 segundos: mucho más es que leyó también las instrucciones.
+  const maxSeconds = text.split(/\s+/).length * 0.6 + 2;
   for (const model of TTS_MODELS) {
+    // Desde la 3.8 el texto se lee literal y el estilo va aparte; la 2.5 lo recibe dentro del texto.
+    const part = model.includes("2.5") ? { text: `${style}\nLee: ${text}` } : { text, speechMetadata: { style } };
     for (let attempt = 0; attempt < 2 && deadline - Date.now() > 5_000; attempt++) {
       try {
         const res = await callGemini(model, {
-          contents: [{ role: "user", parts: [{ text: `Lee como la voz en off de un anuncio corto, en español de ${country}, con tono cercano y seguro y ritmo ágil, sin pausas largas:\n${text}` }] }],
+          contents: [{ role: "user", parts: [part] }],
           generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
         }, deadline, 45_000);
         if (!res.ok) {
@@ -333,14 +338,20 @@ async function speak(text: string, voice: string, country: string, deadline: num
           continue;
         }
         const data = await res.json();
-        const part = data?.candidates?.[0]?.content?.parts?.find((p: { inlineData?: unknown }) => p.inlineData)?.inlineData;
-        if (!part?.data) {
+        const audio = data?.candidates?.[0]?.content?.parts?.find((p: { inlineData?: unknown }) => p.inlineData)?.inlineData;
+        if (!audio?.data) {
           detail = `${model} sin audio`;
           continue;
         }
-        const bytes = Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0));
+        const bytes = Uint8Array.from(atob(audio.data), (c) => c.charCodeAt(0));
         const isWav = String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF";
-        return isWav ? bytes : toWav(bytes, Number(/rate=(\d+)/.exec(part.mimeType ?? "")?.[1] ?? 24000));
+        const rate = isWav ? new DataView(bytes.buffer).getUint32(24, true) : Number(/rate=(\d+)/.exec(audio.mimeType ?? "")?.[1] ?? 24000);
+        const seconds = bytes.length / (rate * 2);
+        if (seconds > maxSeconds) {
+          detail = `${model}: ${seconds.toFixed(1)} s para ${text.length} letras`;
+          continue;
+        }
+        return isWav ? bytes : toWav(bytes, rate);
       } catch (e) {
         detail = `${model}: ${String((e as Error)?.message ?? e).slice(0, 200)}`;
       }

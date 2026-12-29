@@ -2,6 +2,7 @@ import {
   Route,
   BarChart3,
   Calculator,
+  Clapperboard,
   ClipboardCheck,
   LayoutTemplate,
   LayoutGrid,
@@ -48,6 +49,14 @@ const TOOLS: Tool[] = [
     text: "Sube la foto de tu producto y tu oferta: la IA te arma la landing completa para Shopify con imágenes, descripción ganadora y preguntas frecuentes.",
     icon: LayoutTemplate,
     tag: "IA en vivo",
+  },
+  {
+    href: "/kit/video-producto",
+    kitOnly: true,
+    title: "Creador de videos",
+    text: "Escribe tu producto: la IA mira qué anuncios funcionan y te da 3 guiones listos para Flow gratis. Luego edita tu video aquí, sin límite.",
+    icon: Clapperboard,
+    tag: "Nuevo",
   },
   {
     href: "/kit/video-ia",

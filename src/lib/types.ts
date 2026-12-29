@@ -45,6 +45,8 @@ export interface Settings {
   points_redo: number;
   /** Estudio de creativos: paquete de prompts y textos (solo texto, barato). */
   points_creativos: number;
+  /** Creador de videos: análisis de anuncios y 3 guiones para Google Flow. */
+  points_video: number;
   /** Respuestas que venden: 3 respuestas a un mensaje de cliente. */
   points_respuestas: number;
   /** Mentoría 1 a 1: página de reservas de Google Calendar y mensaje de bienvenida. */

@@ -15,6 +15,7 @@ const TOOLS: Record<string, string> = {
   landing: "Landing IA",
   guion_video: "Guion de video",
   creativos: "Creativos",
+  video_producto: "Creador de videos",
   estrategia: "Estrategia de producto",
   respuestas: "Respuestas a clientes",
   resumen_mentoria: "Resumen de mentoría",

@@ -131,6 +131,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <p className="hint">Solo texto: ángulos, prompts y guion. Gasto en Gemini: ~COP 40. Las imágenes las hace el alumno con sus créditos de Google.</p>
             </div>
             <div>
+              <label className="label" htmlFor="points_video">Creador de videos cuesta</label>
+              <input id="points_video" name="points_video" type="number" min={0} defaultValue={settings.points_video} className="input" />
+              <p className="hint">Investigación, guion con prompts y hasta 3 voces en off. Los clips los hace el alumno con sus créditos de Google.</p>
+            </div>
+            <div>
               <label className="label" htmlFor="points_respuestas">Respuestas que venden cuesta</label>
               <input id="points_respuestas" name="points_respuestas" type="number" min={0} defaultValue={settings.points_respuestas} className="input" />
               <p className="hint">3 respuestas a un comentario o mensaje de un cliente. Gasto en Gemini: menos de COP 5.</p>

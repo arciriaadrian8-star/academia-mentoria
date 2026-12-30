@@ -7,7 +7,7 @@ import { moneyFormatter } from "@/lib/kit";
 import { COUNTRY_CODES, groupBy, type OrderRow } from "@/lib/orders";
 import { PERIODS, PLATFORM_LABEL, bucketLabel, bucketOf, finance, inRange, matches, periodRange, type ExpenseRow, type Filters, type Finance, type Grain, type PeriodId, type SpendRow } from "@/lib/finance";
 import { cn } from "@/lib/utils";
-import { ScenarioPanel } from "./ScenarioPanel";
+import { ScenarioDashboard } from "./ScenarioDashboard";
 import { ExpensesPanel, MetaPanel, SpendPanel } from "./Panels";
 
 export type MetaLink = { ad_account_id: string; account_name: string | null; account_currency: string | null; fx_rate: number; last_sync_at: string | null; last_error: string | null };
@@ -97,6 +97,7 @@ export function FinanceDashboard({ orders, spend, expenses, meta }: { orders: Or
   const [period, setPeriod] = useState<PeriodId>("mes");
   const [custom, setCustom] = useState({ from: "", to: "" });
   const [grain, setGrain] = useState<Grain>("dia");
+  const [view, setView] = useState<"real" | "suposicion">("real");
   const [filters, setFilters] = useState<Filters>({ city: "", carrier: "", product: "" });
 
   useEffect(() => {
@@ -115,7 +116,7 @@ export function FinanceDashboard({ orders, spend, expenses, meta }: { orders: Or
     product: groupBy(orders, "product").sort((a, b) => b.orders - a.orders).map((g) => g.name),
   }), [orders]);
 
-  const { total, rows, spendByPlatform, periodExpenses } = useMemo(() => {
+  const { total, rows, days, spendByPlatform, periodExpenses } = useMemo(() => {
     const os = orders.filter((o) => inRange(o.order_date, range) && matches(o, filters));
     const sp = spend.filter((s) => inRange(s.day, range));
     const ex = expenses.filter((e) => inRange(e.day, range));
@@ -123,18 +124,22 @@ export function FinanceDashboard({ orders, spend, expenses, meta }: { orders: Or
     const adSpend = filtered ? 0 : sum(sp, (s) => s.amount);
     const exp = filtered ? 0 : sum(ex, (e) => e.amount);
 
-    const keys = new Set<string>();
-    os.forEach((o) => keys.add(bucketOf(o.order_date!, grain)));
-    if (!filtered) { sp.forEach((s) => keys.add(bucketOf(s.day, grain))); ex.forEach((e) => keys.add(bucketOf(e.day, grain))); }
-    const rows = [...keys].sort().reverse().map((key) => {
-      const bo = os.filter((o) => bucketOf(o.order_date!, grain) === key);
-      const bs = filtered ? 0 : sum(sp.filter((s) => bucketOf(s.day, grain) === key), (s) => s.amount);
-      const be = filtered ? 0 : sum(ex.filter((e) => bucketOf(e.day, grain) === key), (e) => e.amount);
-      return { key, label: bucketLabel(key, grain), f: finance(bo, bs, be) };
-    });
+    const buckets = (by: Grain) => {
+      const keys = new Set<string>();
+      os.forEach((o) => keys.add(bucketOf(o.order_date!, by)));
+      if (!filtered) { sp.forEach((s) => keys.add(bucketOf(s.day, by))); ex.forEach((e) => keys.add(bucketOf(e.day, by))); }
+      return [...keys].sort().reverse().map((key) => {
+        const bo = os.filter((o) => bucketOf(o.order_date!, by) === key);
+        const bs = filtered ? 0 : sum(sp.filter((s) => bucketOf(s.day, by) === key), (s) => s.amount);
+        const be = filtered ? 0 : sum(ex.filter((e) => bucketOf(e.day, by) === key), (e) => e.amount);
+        return { key, label: bucketLabel(key, by), f: finance(bo, bs, be) };
+      });
+    };
+    const rows = buckets(grain);
+    const days = grain === "dia" ? rows : buckets("dia");
     const byPlat = new Map<string, number>();
     sp.forEach((s) => byPlat.set(s.platform, (byPlat.get(s.platform) ?? 0) + s.amount));
-    return { total: finance(os, adSpend, exp), rows, spendByPlatform: [...byPlat], periodExpenses: ex };
+    return { total: finance(os, adSpend, exp), rows, days, spendByPlatform: [...byPlat], periodExpenses: ex };
   }, [orders, spend, expenses, range.from, range.to, filters, grain, filtered]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const f = total;
@@ -152,6 +157,14 @@ export function FinanceDashboard({ orders, spend, expenses, meta }: { orders: Or
           <Link href="/kit/pedidos" className="btn btn-primary btn-sm">Subir reporte de Dropi</Link>
         </div>
       )}
+
+      <div className="flex w-full rounded-xl border border-zinc-200 bg-white p-1 text-sm sm:w-fit" role="tablist">
+        {([["real", "Real"], ["suposicion", "Suposición"]] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)} className={cn("flex-1 rounded-lg px-5 py-1.5 font-medium sm:flex-none", view === id ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-50")}>
+            {label}
+          </button>
+        ))}
+      </div>
 
       <section className="card space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -183,9 +196,11 @@ export function FinanceDashboard({ orders, spend, expenses, meta }: { orders: Or
         </div>
       </section>
 
+      {view === "suposicion" ? (
+        <ScenarioDashboard key={country} days={days} grain={grain} setGrain={setGrain} country={country} money={money} filtered={filtered} />
+      ) : (
+      <>
       <NetHero f={f} money={money} filtered={filtered} />
-
-      <ScenarioPanel key={country} f={f} country={country} money={money} filtered={filtered} />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Ganancia entregados" value={money(f.deliveredProfit)} sub={`${f.delivered} pedidos entregados`} tone="green" icon={TrendingUp} hint="Ventas entregadas − costo del producto − flete" />
@@ -254,6 +269,9 @@ export function FinanceDashboard({ orders, spend, expenses, meta }: { orders: Or
         </div>
         {grain === "dia" && rows.length > 0 && <p className="px-4 pb-3 text-xs text-zinc-400">Toca un día para ver solo esa fecha.</p>}
       </section>
+
+      </>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-3">
         <MetaPanel meta={meta} />

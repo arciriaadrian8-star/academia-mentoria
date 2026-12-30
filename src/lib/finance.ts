@@ -94,7 +94,7 @@ export type Finance = ReturnType<typeof finance>;
 export type Scenario = { deliveryPct: number; cancelPct: number; returnCost: number };
 
 /**
- * Cómo cierra el periodo si los pedidos aún abiertos se comportan según el escenario.
+ * Cómo cierra un día si los pedidos aún abiertos se comportan según el escenario.
  * Lo ya entregado, devuelto o cancelado cuenta con sus números reales; la cancelación es
  * sobre todos los pedidos generados y la entrega sobre los que sí se despachan.
  */
@@ -108,20 +108,38 @@ export function scenario(f: Finance, s: Scenario) {
   const avgValue = f.pending > 0 ? f.pendingValue / f.pending : 0;
   const deliveredProfit = f.deliveredProfit + newDelivered * avgProfit;
   const returns = f.returns + newReturned * Math.max(s.returnCost, 0);
-  const beforeAds = deliveredProfit - returns;
-  const delivered = f.delivered + newDelivered;
   return {
+    generated: f.generated,
     cancelled: f.cancelled + extraCancelled,
-    delivered,
+    delivered: f.delivered + newDelivered,
     returned: f.returned + newReturned,
     revenue: f.revenue + newDelivered * avgValue,
+    /** Ganancia si se entregara todo lo que sigue abierto, antes de pauta y gastos. */
+    potential: f.deliveredProfit + f.pendingProfit,
+    lostCancelled: extraCancelled * avgProfit,
+    lostReturned: newReturned * avgProfit,
     deliveredProfit,
     returns,
-    beforeAds,
-    net: beforeAds - f.adSpend - f.expenses,
-    /** Lo máximo que se puede pagar de pauta por pedido generado sin perder (antes de gastos fijos). */
-    maxCpa: f.generated > 0 ? beforeAds / f.generated : NaN,
-    cpaDelivered: delivered > 0 && f.adSpend > 0 ? f.adSpend / delivered : NaN,
+    adSpend: f.adSpend,
+    expenses: f.expenses,
+    beforeAds: deliveredProfit - returns,
+    net: deliveredProfit - returns - f.adSpend - f.expenses,
+  };
+}
+export type Projection = ReturnType<typeof scenario>;
+
+/** Suma los días de un periodo y saca los indicadores del total. */
+export function sumProjections(days: Projection[]) {
+  const t = scenario(finance([], 0, 0), { deliveryPct: 0, cancelPct: 0, returnCost: 0 });
+  for (const d of days) for (const k of Object.keys(t) as (keyof Projection)[]) t[k] += d[k];
+  return {
+    ...t,
+    /** Lo máximo que se puede pagar de pauta por pedido generado sin perder (antes de gastos del negocio). */
+    maxCpa: t.generated > 0 ? t.beforeAds / t.generated : NaN,
+    cpaOrders: t.generated > 0 && t.adSpend > 0 ? t.adSpend / t.generated : NaN,
+    cpaDelivered: t.delivered > 0 && t.adSpend > 0 ? t.adSpend / t.delivered : NaN,
+    roas: t.adSpend > 0 ? t.revenue / t.adSpend : NaN,
+    margin: t.revenue > 0 ? t.net / t.revenue : NaN,
   };
 }
 

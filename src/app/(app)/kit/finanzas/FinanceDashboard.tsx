@@ -7,6 +7,7 @@ import { moneyFormatter } from "@/lib/kit";
 import { COUNTRY_CODES, groupBy, type OrderRow } from "@/lib/orders";
 import { PERIODS, PLATFORM_LABEL, bucketLabel, bucketOf, finance, inRange, matches, periodRange, type ExpenseRow, type Filters, type Finance, type Grain, type PeriodId, type SpendRow } from "@/lib/finance";
 import { cn } from "@/lib/utils";
+import { ScenarioPanel } from "./ScenarioPanel";
 import { ExpensesPanel, MetaPanel, SpendPanel } from "./Panels";
 
 export type MetaLink = { ad_account_id: string; account_name: string | null; account_currency: string | null; fx_rate: number; last_sync_at: string | null; last_error: string | null };
@@ -183,6 +184,8 @@ export function FinanceDashboard({ orders, spend, expenses, meta }: { orders: Or
       </section>
 
       <NetHero f={f} money={money} filtered={filtered} />
+
+      <ScenarioPanel key={country} f={f} country={country} money={money} filtered={filtered} />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Ganancia entregados" value={money(f.deliveredProfit)} sub={`${f.delivered} pedidos entregados`} tone="green" icon={TrendingUp} hint="Ventas entregadas − costo del producto − flete" />

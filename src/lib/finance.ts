@@ -91,6 +91,40 @@ export function finance(orders: OrderRow[], adSpend: number, expenses: number) {
 }
 export type Finance = ReturnType<typeof finance>;
 
+export type Scenario = { deliveryPct: number; cancelPct: number; returnCost: number };
+
+/**
+ * Cómo cierra el periodo si los pedidos aún abiertos se comportan según el escenario.
+ * Lo ya entregado, devuelto o cancelado cuenta con sus números reales; la cancelación es
+ * sobre todos los pedidos generados y la entrega sobre los que sí se despachan.
+ */
+export function scenario(f: Finance, s: Scenario) {
+  const rate = (n: number) => Math.min(Math.max(n, 0), 100) / 100;
+  const extraCancelled = Math.min(Math.max(rate(s.cancelPct) * f.generated - f.cancelled, 0), f.pending);
+  const open = f.pending - extraCancelled;
+  const newDelivered = open * rate(s.deliveryPct);
+  const newReturned = open - newDelivered;
+  const avgProfit = f.pending > 0 ? f.pendingProfit / f.pending : 0;
+  const avgValue = f.pending > 0 ? f.pendingValue / f.pending : 0;
+  const deliveredProfit = f.deliveredProfit + newDelivered * avgProfit;
+  const returns = f.returns + newReturned * Math.max(s.returnCost, 0);
+  const beforeAds = deliveredProfit - returns;
+  const delivered = f.delivered + newDelivered;
+  return {
+    cancelled: f.cancelled + extraCancelled,
+    delivered,
+    returned: f.returned + newReturned,
+    revenue: f.revenue + newDelivered * avgValue,
+    deliveredProfit,
+    returns,
+    beforeAds,
+    net: beforeAds - f.adSpend - f.expenses,
+    /** Lo máximo que se puede pagar de pauta por pedido generado sin perder (antes de gastos fijos). */
+    maxCpa: f.generated > 0 ? beforeAds / f.generated : NaN,
+    cpaDelivered: delivered > 0 && f.adSpend > 0 ? f.adSpend / delivered : NaN,
+  };
+}
+
 /** Detecta columnas de fecha y gasto en un reporte de Meta Ads, TikTok Ads u otra plataforma. */
 export function detectSpendColumns(headers: string[]) {
   const n = headers.map(normalizeText);

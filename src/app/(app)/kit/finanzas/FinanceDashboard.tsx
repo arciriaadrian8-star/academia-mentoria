@@ -159,7 +159,7 @@ export function FinanceDashboard({ orders, spend, expenses, meta }: { orders: Or
       )}
 
       <div className="flex w-full rounded-xl border border-zinc-200 bg-white p-1 text-sm sm:w-fit" role="tablist">
-        {([["real", "Real"], ["suposicion", "Suposición"]] as const).map(([id, label]) => (
+        {([["real", "Real"], ["suposicion", "Aproximada"]] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)} className={cn("flex-1 rounded-lg px-5 py-1.5 font-medium sm:flex-none", view === id ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-50")}>
             {label}
           </button>

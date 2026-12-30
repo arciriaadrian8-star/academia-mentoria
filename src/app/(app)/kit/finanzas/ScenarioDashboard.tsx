@@ -73,7 +73,7 @@ export function ScenarioDashboard({ days, grain, setGrain, country, money, filte
     <>
       <section className="card space-y-3 p-5">
         <div>
-          <h2 className="font-semibold">Tu suposición</h2>
+          <h2 className="font-semibold">Tu ganancia aproximada</h2>
           <p className="text-sm text-zinc-500">Ganancia anticipada: los pedidos que siguen abiertos cierran con estos porcentajes. Lo ya entregado, devuelto o cancelado usa su dato real.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -94,7 +94,7 @@ export function ScenarioDashboard({ days, grain, setGrain, country, money, filte
             <div className={cn("p-5 text-white", t.net >= 0 ? "bg-emerald-700" : "bg-red-700")}>
               <p className="text-sm">{filtered ? "Ganancia anticipada antes de pauta y gastos" : "Ganancia anticipada"}</p>
               <p className="mt-1 text-4xl font-bold tabular-nums">{money(t.net)}</p>
-              <p className="mt-1 text-sm">Es una suposición, no plata cobrada.</p>
+              <p className="mt-1 text-sm">Es un cálculo aproximado, no plata cobrada.</p>
             </div>
             <dl className="divide-y divide-zinc-100 px-5 text-sm">
               {steps.map((s) => (
@@ -122,7 +122,7 @@ export function ScenarioDashboard({ days, grain, setGrain, country, money, filte
 
           <section className="card overflow-hidden p-0">
             <div className="flex flex-wrap items-center justify-between gap-2 p-4">
-              <h2 className="font-semibold">Suposición por {grain === "dia" ? "día" : grain === "semana" ? "semana" : "mes"}</h2>
+              <h2 className="font-semibold">Aproximada por {grain === "dia" ? "día" : grain === "semana" ? "semana" : "mes"}</h2>
               <div className="flex rounded-lg border border-zinc-200 p-0.5 text-xs">
                 {(["dia", "semana", "mes"] as const).map((g) => (
                   <button key={g} type="button" onClick={() => setGrain(g)} className={cn("rounded-md px-3 py-1 font-medium", grain === g ? "bg-zinc-900 text-white" : "text-zinc-600")}>
